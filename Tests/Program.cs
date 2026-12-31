@@ -233,14 +233,84 @@ foreach (var (m, why) in new[] { (Man("9.0.1", "../a.exe"), "名字带路径"), 
 // ---- FastFlag 选项 ----
 {
     FlagOption Opt(string key) => FlagOptions.All.Single(o => o.Keys.Contains(key));
-    var tex = Opt("DFIntTextureQualityOverride"); var grass = Opt("FIntFRMMaxGrassDistance"); const string mineJ = "{ \"DFIntX\": 5, \"FFlagY\": true, \"S\": \"a+b\" }";
+    var tex = Opt("FIntDebugTextureManagerSkipMips"); var grass = Opt("FIntFRMMaxGrassDistance"); const string mineJ = "{ \"DFIntX\": 5, \"FFlagY\": true, \"S\": \"a+b\" }";
     Ok(FlagOptions.All.All(o => FlagOptions.Current(o, "{}") == 0 && FlagOptions.Current(o, mineJ) == 0), "没写就是默认");
     Ok(FlagOptions.All.All(o => Enumerable.Range(0, o.Choices.Length).All(i => { var j = FlagOptions.Set(o, mineJ, i); return Launcher.CheckFlags(j) == null && FlagOptions.Current(o, j) == i && FlagOptions.All.Where(x => x != o).All(x => FlagOptions.Current(x, j) == 0); })), "每个选项选了都认得出来，互不影响");
+    Ok(FlagOptions.All.All(o => !string.IsNullOrWhiteSpace(o.Hint)), "每个选项都有问号说明");
     Ok(FlagOptions.All.SelectMany(o => o.Keys).GroupBy(k => k).All(g => g.Count() == 1), "没有两个选项管同一条");
+    Ok(!FlagOptions.All.SelectMany(o => o.Keys).Contains("DFIntTextureQualityOverride") && !FlagOptions.All.SelectMany(o => o.Keys).Contains("DFFlagTextureQualityOverrideEnabled"), "不再使用当前版本已消失的旧贴图 flag");
     var j2 = FlagOptions.Set(tex, FlagOptions.Set(grass, mineJ, 1), 3); Ok(j2.Contains("\"DFIntX\": 5") && j2.Contains("\"FFlagY\": true") && j2.Contains("a+b") && FlagOptions.Current(tex, j2) == 3 && FlagOptions.Current(grass, j2) == 1, "手写的内容原样留着");
     Ok(FlagOptions.Set(tex, FlagOptions.Set(grass, j2, 0), 0).Split('\n').Length == 5 && Launcher.CheckFlags(FlagOptions.Set(tex, FlagOptions.Set(tex, "{}", 1), 0)) == null, "选回默认就删干净");
-    Ok(FlagOptions.Current(tex, "{\"DFIntTextureQualityOverride\":\"7\"}") == -1 && FlagOptions.Current(grass, "{\"FIntFRMMaxGrassDistance\":0,\"FIntFRMMinGrassDistance\":0}") == 1, "手写别的值不乱认，写成数字也认");
-    Ok(FlagOptions.Current(tex, FlagOptions.Set(tex, "{\"DFIntTextureQualityOverride\":\"1\",\"DFIntTextureQualityOverride\":\"2\"}", 2)) == 2, "重复写的也能换");
+    Ok(FlagOptions.Current(tex, "{\"FIntDebugTextureManagerSkipMips\":\"7\"}") == -1 && FlagOptions.Current(grass, "{\"FIntFRMMaxGrassDistance\":0,\"FIntFRMMinGrassDistance\":0}") == 1, "手写别的值不乱认，写成数字也认");
+    Ok(FlagOptions.Current(tex, FlagOptions.Set(tex, "{\"FIntDebugTextureManagerSkipMips\":\"1\",\"FIntDebugTextureManagerSkipMips\":\"2\"}", 2)) == 2, "重复写的也能换");
+}
+
+// ---- 画质预设 ----
+{
+    const string custom = "{\"DFIntX\":5,\"FFlagY\":true,\"FFlagDebugGraphicsPreferD3D11\":\"True\",\"FIntGrassMovementReducedMotionFactor\":\"50\"}";
+    Ok(FlagPresets.All.All(p => FlagPresets.ManagedKeys.All(k => p.Flags.Any(f => f.Key == k))) && FlagPresets.ManagedKeys.All(k => FlagPresets.All.All(p => p.Flags.Count(f => f.Key == k) == 1)), "每个预设都完整接管同一组画质项");
+    Ok(FlagPresets.All.Select(p => p.Id).Distinct().Count() == FlagPresets.All.Length && FlagPresets.All.Select(p => p.Name).Distinct().Count() == FlagPresets.All.Length, "预设编号和名字不重复");
+    Ok(FlagPresets.IsDefault("{}") && FlagPresets.CurrentIndex("{}") == -1, "空配置就是默认画质");
+    foreach (var p in FlagPresets.All)
+    {
+        var j = FlagPresets.Apply(custom, p.Id);
+        Ok(Launcher.CheckFlags(j) == null && FlagPresets.CurrentIndex(j) == Array.IndexOf(FlagPresets.All, p) && !FlagPresets.IsDefault(j), "套用后认得出来：" + p.Name);
+        Ok(j.Contains("\"DFIntX\": 5") && j.Contains("\"FFlagY\": true") && j.Contains("\"FFlagDebugGraphicsPreferD3D11\": \"True\""), "预设保留其他手写项：" + p.Name);
+        Ok(FlagPresets.ManagedKeys.All(k => j.Contains($"\"{k}\":")), "预设项齐全：" + p.Name);
+        Ok(FlagPresets.Reset(FlagPresets.Apply("{}", p.Id)) == "{\r\n}", "清掉画质项后没有手写项就回到空配置：" + p.Name);
+        var back = FlagPresets.Reset(FlagPresets.Apply(custom, p.Id));
+        Ok(FlagPresets.ManagedKeys.All(k => !back.Contains($"\"{k}\"") && back.Contains("DFIntX") && back.Contains("FFlagY")), "恢复默认只删画质项：" + p.Name);
+    }
+    var low = FlagPresets.Apply(custom, "low"); var extreme = FlagPresets.Apply(low, "extreme");
+    Ok(FlagPresets.CurrentIndex(extreme) == 2 && extreme.Contains("\"FFlagDebugSkyGray\": \"True\"") && !extreme.Contains("\"FFlagDebugSkyGray\": \"False\""), "切换预设会换掉上一组的值");
+    Ok(low.Contains("\"FIntDebugTextureManagerSkipMips\": \"4\"") && FlagPresets.Apply(custom, "balanced").Contains("\"FIntDebugTextureManagerSkipMips\": \"1\"") && FlagPresets.ManagedKeys.Contains("FIntDebugTextureManagerSkipMips"), "预设用当前版本存在的 flag 降贴图质量");
+    Ok(FlagPresets.CurrentIndex("{\"FIntDebugForceMSAASamples\":\"1\"}") == -1 && !FlagPresets.IsDefault("{\"FIntDebugForceMSAASamples\":\"1\"}"), "只写一部分不算套了预设");
+    Ok(FlagPresets.CurrentIndex(low.Replace("\"FIntDebugForceMSAASamples\": \"1\"", "\"FIntDebugForceMSAASamples\": \"4\"")) == -1, "改掉一个值就变成自定义");
+    var threw = false; try { FlagPresets.Apply("{}", "nope"); } catch (ArgumentException) { threw = true; } Ok(threw, "未知预设会说明");
+    Ok(Array.IndexOf(FlagOptions.All.SelectMany(o => o.Keys).ToArray(), "FIntGrassMovementReducedMotionFactor") >= 0, "画质预设里的草摆动项也有单独开关");
+}
+
+// ---- FastFlag 类型编解码 ----
+{
+    Ok(FFlagTypes.InferKindFromName("FFlagDebugSkyGray") == FFlagKind.Bool && FFlagTypes.InferKindFromName("GFFlagX") == FFlagKind.Bool
+        && FFlagTypes.InferKindFromName("DFIntX") == FFlagKind.Int && FFlagTypes.InferKindFromName("DFLogX") == FFlagKind.Int && FFlagTypes.InferKindFromName("FLogX") == FFlagKind.Int
+        && FFlagTypes.InferKindFromName("SFFloatX") == FFlagKind.Float && FFlagTypes.InferKindFromName("DFStringX") == FFlagKind.String
+        && FFlagTypes.InferKindFromName("RandomFlag") == FFlagKind.Unknown && FFlagTypes.InferKindFromName(null) == FFlagKind.Unknown, "按前缀表推断类型");
+    Ok(FFlagTypes.CleanName("DFIntTextureQualityOverride") == "TextureQualityOverride" && FFlagTypes.CleanName("FFlagDebugSkyGray") == "DebugSkyGray"
+        && FFlagTypes.CleanName("FFlag") == "FFlag" && FFlagTypes.CleanName("TextureQualityOverride") == "TextureQualityOverride", "去掉已知前缀得到裸名");
+    Ok(FFlagTypes.GetPrefix("DFIntX") == "DFInt" && FFlagTypes.GetPrefix("XDFInt") == null && FFlagTypes.GetPrefix("FFlag") == null && FFlagTypes.GetPrefix("") == null, "只认开头且必须有裸名");
+    Ok(FFlagTypes.StripBogusDFlagPrefix("DFlagX") == "X" && FFlagTypes.StripBogusDFlagPrefix("DFlag") == "DFlag" && FFlagTypes.StripBogusDFlagPrefix("DFIntX") == "DFIntX", "误写的 DFlag 前缀处理");
+    Ok(FFlagTypes.TryParseTypeTag((4UL << 32) | 1, out var tk, out var tp, out var tw) && tk == FFlagKind.Bool && tp == "F" && tw == "Flag"
+        && FFlagTypes.ComposeFullName(tp, tw, "DebugSkyGray") == "FFlagDebugSkyGray", "descriptor tag 解析为 FFlag");
+    Ok(FFlagTypes.TryParseTypeTag((3UL << 32) | 2, out tk, out tp, out tw) && tk == FFlagKind.Int && tp == "DF" && tw == "Int"
+        && FFlagTypes.ComposeFullName(tp, tw, "TextureQualityOverride") == "DFIntTextureQualityOverride", "descriptor tag 解析为 DFInt");
+    Ok(FFlagTypes.TryParseTypeTag((2UL << 32) | 4, out tk, out tp, out tw) && tk == FFlagKind.String && tp == "SF" && tw == "String", "descriptor tag 解析为 SFString");
+    Ok(!FFlagTypes.TryParseTypeTag((99UL << 32) | 1, out _, out _, out _) && !FFlagTypes.TryParseTypeTag((4UL << 32) | 3, out _, out _, out _), "未知 tag 不认");
+    string? N(string s) => FFlagTypes.NormaliseName(Encoding.UTF8.GetBytes(s));
+    Ok(N("Hello-World 1") == "Hello_World_1" && N("123") == "_123" && N("a.b/c") == "a_b_c" && FFlagTypes.NormaliseName(ReadOnlySpan<byte>.Empty) == null, "描述符名字规范化");
+    Ok(FFlagTypes.InferKindFromValue("True") == FFlagKind.Bool && FFlagTypes.InferKindFromValue(" yes ") == FFlagKind.Bool && FFlagTypes.InferKindFromValue("1") == FFlagKind.Int
+        && FFlagTypes.InferKindFromValue("-2") == FFlagKind.Int && FFlagTypes.InferKindFromValue("1.5") == FFlagKind.Float && FFlagTypes.InferKindFromValue("abc") == FFlagKind.String
+        && FFlagTypes.InferKindFromValue("  ") == FFlagKind.Unknown, "按 JSON 值推断类型");
+    Ok(FFlagTypes.TryEncode(FFlagKind.Bool, "TRUE", out var eb, out _) && eb.Length == 1 && eb[0] == 1 && FFlagTypes.TryEncode(FFlagKind.Bool, "1", out eb, out _) && eb[0] == 1
+        && FFlagTypes.TryEncode(FFlagKind.Bool, "false", out eb, out _) && eb[0] == 0 && FFlagTypes.TryEncode(FFlagKind.Bool, "0", out eb, out _) && eb[0] == 0, "布尔编码");
+    Ok(!FFlagTypes.TryEncode(FFlagKind.Int, "1.5", out _, out var ee) && ee.Length > 0 && !FFlagTypes.TryEncode(FFlagKind.Int, "", out _, out _)
+        && FFlagTypes.TryEncode(FFlagKind.Int, " -7 ", out eb, out _) && BitConverter.ToInt32(eb) == -7, "整数编码与报错");
+    Ok(FFlagTypes.TryEncode(FFlagKind.Float, "1.25", out eb, out _) && BitConverter.ToSingle(eb) == 1.25f && !FFlagTypes.TryEncode(FFlagKind.Float, "NaN", out _, out ee) && ee.Length > 0, "浮点编码与报错");
+    Ok(FFlagTypes.TryEncode(FFlagKind.String, "abc", out eb, out _) && eb.Length == 32 && BitConverter.ToInt64(eb, 16) == 3 && BitConverter.ToInt64(eb, 24) == 15
+        && FFlagTypes.TryDecodeInlineString(eb, out var ds) && ds == "abc", "短字符串 SSO 编码定位");
+    Ok(FFlagTypes.TryEncode(FFlagKind.String, "", out eb, out _) && FFlagTypes.TryDecodeInlineString(eb, out ds) && ds == "", "空串按 SSO 写入");
+    Ok(FFlagTypes.TryEncode(FFlagKind.String, "abcdefghijklmno", out _, out _) && !FFlagTypes.TryEncode(FFlagKind.String, "abcdefghijklmnop", out _, out ee) && ee.Contains("SSO"), "15 字节是内联上限，超长只回退 JSON");
+    Ok(!FFlagTypes.TryEncode(FFlagKind.Unknown, "x", out _, out ee) && ee.Length > 0, "未知类型不会写内存");
+    Ok(FFlagTypes.RawSize(FFlagKind.Bool) == 1 && FFlagTypes.RawSize(FFlagKind.Int) == 4 && FFlagTypes.RawSize(FFlagKind.Float) == 4 && FFlagTypes.RawSize(FFlagKind.String) == 32 && FFlagTypes.RawSize(FFlagKind.Unknown) == 0, "类型宽度");
+    Ok(FFlagTypes.TryDecodeScalar(FFlagKind.Bool, new byte[] { 2 }, out var dv) && dv.Bool && FFlagTypes.TryDecodeScalar(FFlagKind.Int, new byte[4], out dv) && dv.Int == 0
+        && FFlagTypes.TryDecodeScalar(FFlagKind.Float, new byte[4], out dv) && dv.Float == 0f && !FFlagTypes.TryDecodeScalar(FFlagKind.Bool, ReadOnlySpan<byte>.Empty, out _)
+        && !FFlagTypes.TryDecodeScalar(FFlagKind.Int, new byte[3], out _) && !FFlagTypes.TryDecodeScalar(FFlagKind.String, new byte[32], out _), "标量解码与短缓冲");
+    Ok(FFlagValue.FromBool(true).ToString() == "True" && FFlagValue.FromBool(false).ToString() == "False" && FFlagValue.FromInt(42).ToString() == "42"
+        && FFlagValue.FromFloat(1.25f).ToString() == "1.25" && FFlagValue.FromString("x").ToString() == "x", "值转显示文本");
+    var bad = new byte[32]; "abc"u8.CopyTo(bad); BitConverter.TryWriteBytes(bad.AsSpan(16, 8), 3UL); BitConverter.TryWriteBytes(bad.AsSpan(24, 8), 16UL);
+    Ok(!FFlagTypes.TryDecodeInlineString(bad, out _) && !FFlagTypes.TryDecodeString(null, bad, out _), "非 SSO 容量不会被当作内联串");
+    BitConverter.TryWriteBytes(bad.AsSpan(24, 8), 15UL); bad[3] = (byte)'x';
+    Ok(!FFlagTypes.TryDecodeInlineString(bad, out _), "长度后缺 NUL 的内联串拒绝");
 }
 
 // ---- 画质和帧率 ----

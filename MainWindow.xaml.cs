@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -16,6 +17,8 @@ public partial class MainWindow : Window
     readonly Settings settings = Settings.Load();
     readonly ObservableCollection<AccVm> accounts = new();
     readonly Dictionary<int, Owned> owners = new(); // 从极光打开的窗口
+    readonly FFlagLiveManager fflags = new();
+    bool fflagUiQueued;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(2) };
     List<RobloxWindow> windows = new();
     List<RobloxVersion> versions = new();
@@ -26,10 +29,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        fflags.Changed += FFlags_Changed;
         AccList.ItemsSource = HomeList.ItemsSource = accounts;
         GameBox.Text = settings.LastGame;
         BuildFlags();
         FlagsBox.Text = Launcher.ReadFlags();
+        UpdateFFlagState();
         RejoinSwitch.IsChecked = settings.AutoRejoin;
         PageSet.IsVisibleChanged += (_, _) => ShowMemory();
         CleanSwitch.IsChecked = settings.AutoClean;
@@ -73,7 +78,7 @@ public partial class MainWindow : Window
             MultiLock.Acquire();
             windows = await Task.Run(RobloxProcesses.List);
             foreach (var pid in owners.Keys.ToList())
-                if (!windows.Any(w => w.Pid == pid && w.Start == owners[pid].Start)) owners.Remove(pid);
+                if (!windows.Any(w => w.Pid == pid && w.Start == owners[pid].Start)) { owners.Remove(pid); fflags.Forget(pid); }
             if (!busy && windows.Count == 0 && LoginFile.HasBackup)
                 try { await Task.Run(LoginFile.Restore); } catch { } // 下一轮再试
             foreach (var a in accounts)
@@ -522,6 +527,7 @@ public partial class MainWindow : Window
     {
         var (pid, at) = await start();
         owners[pid] = new Owned { Start = at, Acc = acc, Game = game, Log = new GameLog(Launcher.SlotOf(pid), at), Rejoins = rejoins, Fails = fails };
+        fflags.Watch(pid, at);
         return pid;
     }
     void Rejoin_Click(object s, RoutedEventArgs e)
@@ -584,6 +590,7 @@ public partial class MainWindow : Window
         {
             await Task.Run(() => RobloxProcesses.Kill(r.Pid, old.Start));
             owners.Remove(r.Pid);
+            fflags.Forget(r.Pid);
             await Task.Delay(1000);
         }
         gameSetError = null;
@@ -856,7 +863,8 @@ public partial class MainWindow : Window
         ProtoSwitch.IsChecked = settings.Protocol;
     }
     readonly List<Action<string>> flagViews = new();
-    bool flagSync;
+    readonly List<Action<string>> presetViews = new();
+    bool flagSync, presetSync;
     void BuildFlags()
     {
         foreach (var o in FlagOptions.All)
@@ -884,7 +892,65 @@ public partial class MainWindow : Window
                 var box = new Border { Style = (Style)FindResource("SegBox"), Child = bar };
                 DockPanel.SetDock(box, Dock.Right); row.Children.Add(box); FlagSegs.Children.Add(row);
             }
-            row.Children.Add(new TextBlock { Text = o.Name, VerticalAlignment = VerticalAlignment.Center });
+            var nameRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            nameRow.Children.Add(new TextBlock { Text = o.Name, VerticalAlignment = VerticalAlignment.Center });
+            if (!string.IsNullOrEmpty(o.Hint)) nameRow.Children.Add(HelpIcon(o.Name, o.Hint!));
+            row.Children.Add(nameRow);
+        }
+        BuildPresets();
+    }
+    Button HelpIcon(string name, string hint)
+    {
+        var tip = new ToolTip
+        {
+            Style = (Style)FindResource("HelpTip"),
+            Placement = PlacementMode.Bottom,
+            Content = new TextBlock
+            {
+                Text = hint,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 320,
+                Foreground = (Brush)FindResource("Ink"),
+                FontFamily = (FontFamily)FindResource("Ui"),
+                FontSize = 12,
+                LineHeight = 18,
+            },
+        };
+        var help = new Button { Style = (Style)FindResource("HelpBtn"), Content = "?", ToolTip = tip };
+        System.Windows.Automation.AutomationProperties.SetName(help, name + " ?");
+        System.Windows.Automation.AutomationProperties.SetHelpText(help, hint);
+        ToolTipService.SetInitialShowDelay(help, 300);
+        ToolTipService.SetShowDuration(help, 30000);
+        help.Click += (_, _) => { tip.PlacementTarget = help; tip.IsOpen = true; };
+        return help;
+    }
+    /// <summary>三张一键预设卡片；正在用的那张会亮起来。</summary>
+    void BuildPresets()
+    {
+        foreach (var p in FlagPresets.All)
+        {
+            var badge = new TextBlock { Text = "使用中", Foreground = (Brush)FindResource("Accent"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+            var titleRow = new DockPanel();
+            DockPanel.SetDock(badge, Dock.Right);
+            titleRow.Children.Add(badge);
+            titleRow.Children.Add(new TextBlock { Text = p.Name, FontSize = 14.5, FontWeight = FontWeights.SemiBold });
+            var desc = new TextBlock { Text = p.Description, Style = (Style)FindResource("Muted"), FontSize = 12, Margin = new Thickness(0, 5, 0, 0) };
+            var card = new RadioButton
+            {
+                Style = (Style)FindResource("PresetCard"),
+                GroupName = "FlagPresets",
+                Margin = new Thickness(0, 0, 10, 0),
+                Content = new StackPanel { Children = { titleRow, desc } },
+            };
+            System.Windows.Automation.AutomationProperties.SetName(card, "套用" + p.Name + "预设");
+            card.Checked += (_, _) => { if (!presetSync) PickPreset(p); };
+            presetViews.Add(json =>
+            {
+                var active = FlagPresets.CurrentIndex(json) is var now && now >= 0 && FlagPresets.All[now].Id == p.Id;
+                badge.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+                card.IsChecked = active;
+            });
+            PresetCards.Children.Add(card);
         }
     }
     string goodFlags = "{}";
@@ -893,20 +959,134 @@ public partial class MainWindow : Window
     {
         if (Launcher.CheckFlags(FlagsBox.Text) is { } err) { Toast(err, true); ShowFlags(goodFlags); return; }
         FlagsBox.Text = FlagOptions.Set(o, FlagsBox.Text, i);
-        Paths.AtomicWrite(Paths.FlagsFile, System.Text.Encoding.UTF8.GetBytes(FlagsBox.Text));
+        SaveFlags();
+    }
+    void PickPreset(FlagPreset p)
+    {
+        if (Launcher.CheckFlags(FlagsBox.Text) is { } err) { Toast(err, true); ShowFlags(goodFlags); return; }
+        FlagsBox.Text = FlagPresets.Apply(FlagsBox.Text, p.Id);
+        SaveFlags();
+        Toast($"已套用「{p.Name}」");
+    }
+    void ResetPreset_Click(object s, RoutedEventArgs e)
+    {
+        if (Launcher.CheckFlags(FlagsBox.Text) is { } err) { Toast(err, true); ShowFlags(goodFlags); return; }
+        if (FlagPresets.IsDefault(FlagsBox.Text)) { Toast("画质项已经是默认"); return; }
+        FlagsBox.Text = FlagPresets.Reset(FlagsBox.Text);
+        SaveFlags();
+        Toast("画质相关项已恢复默认，其他 FastFlag 保留");
     }
     void Flags_Changed(object s, TextChangedEventArgs e) { if (Launcher.CheckFlags(FlagsBox.Text) == null) ShowFlags(goodFlags = FlagsBox.Text); }
     void ShowFlags(string json)
     {
-        flagSync = true;
+        flagSync = presetSync = true;
         foreach (var v in flagViews) v(json);
-        flagSync = false;
+        foreach (var v in presetViews) v(json);
+        flagSync = presetSync = false;
+        var idx = FlagPresets.CurrentIndex(json);
+        var now = idx >= 0 ? "当前：" + FlagPresets.All[idx].Name : FlagPresets.IsDefault(json) ? "当前：默认画质" : "当前：自定义画质";
+        PresetState.Text = now + " · 只改画质相关项，其他手写 FastFlag 保留";
     }
+    void SaveFlags()
+    {
+        Paths.AtomicWrite(Paths.FlagsFile, System.Text.Encoding.UTF8.GetBytes(FlagsBox.Text));
+        ReapplyFlags();
+    }
+    void ReapplyFlags() => fflags.Reapply();
+    void ReapplyFlags_Click(object s, RoutedEventArgs e)
+    {
+        ReapplyFlags();
+        Toast("已用当前 FastFlag 重新注入");
+    }
+    void FFlags_Changed()
+    {
+        if (fflagUiQueued) return;
+        fflagUiQueued = true;
+        Dispatcher.BeginInvoke(new Action(() => { fflagUiQueued = false; try { UpdateFFlagState(); } catch { } }), DispatcherPriority.Background);
+    }
+    /// <summary>把引擎快照汇总成一行状态；详细日志放在整条的 ToolTip 里。</summary>
+    void UpdateFFlagState()
+    {
+        var snaps = fflags.Snapshots;
+        var active = snaps.Where(x => x.Phase == FFlagLivePhase.Active).ToList();
+        var scanning = snaps.Count(x => x.Phase is FFlagLivePhase.Waiting or FFlagLivePhase.Scanning);
+        var failed = snaps.Where(x => x.Phase == FFlagLivePhase.Failed).ToList();
+        var jsonOnly = snaps.Where(x => x.Phase == FFlagLivePhase.JsonOnly).ToList();
+        var stopped = snaps.Count(x => x.Phase == FFlagLivePhase.Stopped);
+        string state, detail;
+        Brush dot = Pal.Dim;
+        var applied = active.Sum(x => x.Applied);
+        var total = active.Sum(x => x.Total);
+        var discovered = active.Sum(x => x.DiscoveredFlags);
+        var missing = active.Sum(x => Math.Max(0, x.Total - x.Applied));
+        var activeText = $"{active.Count} 个窗口 · 已写入 {applied}/{total} 项" + (missing > 0 ? $"（{missing} 项仅 JSON）" : "") + $" · 发现 {discovered} 个 Flag";
+        var fallback = failed.Count + jsonOnly.Count;
+        if (snaps.Count == 0)
+        {
+            state = "实时注入待命";
+            detail = "启动极光窗口后自动扫描并写入 FastFlag，JSON 仍会在启动时照常写入";
+        }
+        else if (active.Count > 0 && fallback == 0 && scanning == 0)
+        {
+            state = "实时注入已生效";
+            detail = activeText;
+            dot = Pal.Good;
+        }
+        else if (active.Count > 0)
+        {
+            state = fallback > 0 ? "实时注入部分生效" : "实时注入运行中";
+            detail = activeText + (scanning > 0 ? $" · {scanning} 个正在定位" : "") + (fallback > 0 ? $" · {fallback} 个回退 JSON" : "");
+            dot = fallback > 0 ? Pal.Accent : Pal.Good;
+        }
+        else if (scanning > 0)
+        {
+            state = "正在定位 FastFlag…";
+            detail = $"{scanning} 个窗口 · 自动扫描内存，请稍候";
+            dot = Pal.Accent;
+        }
+        else if (failed.Count > 0)
+        {
+            state = "实时注入未生效，已回退 JSON";
+            var why = failed[0].Message;
+            detail = (why.Length > 0 ? why : "无法扫描这个窗口的 FastFlag") + " · 启动时仍会通过 JSON 生效";
+            dot = Pal.Bad;
+        }
+        else if (jsonOnly.Count > 0)
+        {
+            state = "实时注入已回退 JSON";
+            var why = jsonOnly[0].Message;
+            detail = (why.Length > 0 ? why : "这个窗口暂不支持实时写入") + " · 启动时仍会通过 JSON 生效";
+            dot = Pal.Accent;
+        }
+        else
+        {
+            state = stopped > 0 ? "窗口已结束" : "实时注入待命";
+            detail = stopped > 0 ? "实时注入已停止；新窗口启动时会自动接管" : "启动极光窗口后自动扫描并写入 FastFlag";
+        }
+        FFlagDot.Fill = dot;
+        FFlagState.Text = state;
+        FFlagDetail.Text = detail;
+        FFlagRescanBtn.IsEnabled = snaps.Any(x => x.Phase is FFlagLivePhase.Active or FFlagLivePhase.Scanning or FFlagLivePhase.Waiting);
+        var tip = string.Join("\n", snaps.Select(x => $"PID {x.Pid} · {PhaseText(x.Phase)} · {x.Applied}/{x.Total} 项 · {x.Message}"));
+        if (fflags.Logs.Count > 0) tip += "\n\n" + string.Join("\n", fflags.Logs.TakeLast(24));
+        FFlagStatusBar.ToolTip = tip.Length > 0 ? tip : null;
+    }
+    static string PhaseText(FFlagLivePhase phase) => phase switch
+    {
+        FFlagLivePhase.Waiting => "等待进程就绪",
+        FFlagLivePhase.Scanning => "正在扫描",
+        FFlagLivePhase.Active => "已生效",
+        FFlagLivePhase.JsonOnly => "仅 JSON",
+        FFlagLivePhase.Failed => "失败",
+        FFlagLivePhase.Stopped => "已停止",
+        _ => phase.ToString(),
+    };
     void SaveFlags_Click(object s, RoutedEventArgs e)
     {
         if (Launcher.CheckFlags(FlagsBox.Text) is { } err) { Toast(err, true); return; }
-        Paths.AtomicWrite(Paths.FlagsFile, System.Text.Encoding.UTF8.GetBytes(FlagsBox.Text));
-        Toast("已保存，下次打开窗口时生效");
+        SaveFlags();
+        var live = fflags.Snapshots.Any(x => x.Phase == FFlagLivePhase.Active);
+        Toast(live ? "已保存，正在同步到开着的窗口" : "已保存，启动窗口时生效");
     }
     void ImportFlags_Click(object s, RoutedEventArgs e)
     {
@@ -956,6 +1136,7 @@ public partial class MainWindow : Window
         try { if (windows.Count == 0) LoginFile.Restore(); else LoginFile.Release(); } catch { }
         MultiLock.Release();
         cleaner?.Dispose();
+        fflags.Dispose();
     }
 
     CancellationTokenSource? toastTimer;

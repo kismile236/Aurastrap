@@ -2,6 +2,8 @@
 
 Roblox 启动器：多开、多账号、版本降级、掉线自动重进、清理内存、FastFlag。支持 Windows 10/11（64 位）。
 
+FastFlag 页带有画质预设和常用开关，每个选项旁的小问号都有说明，也可以手写配置。启动 Roblox 时仍会写 `ClientAppSettings.json` 兜底；极光自己打开的窗口还会自动发现并实时注入当前版本的内存 FastFlag，保存或点预设后立即生效。实时注入完全依靠运行时扫描和类型识别，不使用固定偏移，也不会改动不是极光启动的 Roblox 进程。
+
 - [下载中文版](https://github.com/kismile236/Aurastrap/releases/latest)（`Aurastrap-版本号.zip`）
 - 解压后双击 `Aurastrap.exe`。需要 .NET 9 桌面运行时，没装的话会提示下载。
 - 账号加密保存在你自己的电脑上，密码只输入到 Roblox 官网。
@@ -9,6 +11,8 @@ Roblox 启动器：多开、多账号、版本降级、掉线自动重进、清�
 ## English
 
 A Roblox launcher for Windows 10/11 (64-bit): multiple windows and accounts, version downgrade, auto-rejoin, memory cleanup and FastFlags. Download the `-English.zip` file from [Releases](https://github.com/kismile236/Aurastrap/releases/latest). Requires the .NET 9 Desktop Runtime.
+
+The FastFlag page includes quality presets and common toggles, with a small `?` next to every option explaining what it does. Aurastrap still writes `ClientAppSettings.json` at launch as a fallback; for windows it starts itself, it also discovers the current build's memory FastFlags and injects changes live, so saving or picking a preset applies immediately. Live injection relies entirely on runtime discovery and type detection, with no fixed offsets; it never touches Roblox processes that Aurastrap didn't start.
 
 ## 自己编译 / Build
 
@@ -33,10 +37,10 @@ Your own builds also update from this repository. Turn off Automatic updates in 
 
 ## 许可证 / License
 
-[MIT](LICENSE)。用到的其他项目见 / Third-party notices: [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt)
+[MIT](LICENSE)。第三方组件声明见 / Third-party notices: [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt)。
 
 ---
 
 By kismile · [discord.gg/rjrhub](https://discord.gg/rjrhub)
 
-Not affiliated with Roblox Corporation. Memory cleanup is based on [MemoryCleaner](https://github.com/Y-ASLant/MemoryCleaner) (MIT).
+Not affiliated with Roblox Corporation.

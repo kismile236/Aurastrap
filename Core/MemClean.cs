@@ -1,10 +1,10 @@
-// 清理方法移植自 MemoryCleaner（https://github.com/Y-ASLant/MemoryCleaner），MIT 许可，Copyright (c) 2026 ASLant。
+// 内存清理：工作集、系统文件缓存、待机列表、合并页面。
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 namespace Podstrap.Core;
 
-/// <summary>清理内存的四个步骤，和 MemoryCleaner 默认勾选的一样，都不写硬盘。要管理员权限。</summary>
+/// <summary>清理内存的四个步骤，默认都勾选，都不写硬盘。要管理员权限。</summary>
 public static class MemClean
 {
     [StructLayout(LayoutKind.Sequential)] struct MemoryStatusEx { public uint Length, Load; public ulong Total, Available, TotalPage, AvailPage, TotalVirtual, AvailVirtual, Extended; }
@@ -58,7 +58,7 @@ public static class MemClean
     public static int Run() => new Func<bool>[] { () => List(2), FileCache, () => List(4), Combine }.Count(f => f());
 }
 
-/// <summary>什么时候自动清理。规则和 MemoryCleaner 一样：连续两次（隔 5 秒）超过才清；清完至少隔 10 分钟；清了没用就隔更久。</summary>
+/// <summary>什么时候自动清理：连续两次（隔 5 秒）超过才清；清完至少隔 10 分钟；清了没用就隔更久。</summary>
 public class CleanSchedule
 {
     public const int EverySeconds = 5;

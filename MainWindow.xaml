@@ -271,6 +271,32 @@
         </DockPanel>
         <ScrollViewer x:Name="FlagScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,-17,0">
           <StackPanel Margin="0,0,17,0">
+            <!-- 一键画质预设：只改画质相关项，其他手写 FastFlag 保留 -->
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,14" Padding="20,15">
+              <StackPanel>
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="恢复画质默认" Click="ResetPreset_Click" VerticalAlignment="Center" ToolTip="只清除画质相关项；图形接口、系统缩放和其他手写 FastFlag 会保留"/>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource IconTile}" Width="34" Height="34" CornerRadius="10" Margin="0,0,11,0"><TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource H2}" Text="一键画质预设"/>
+                      <TextBlock x:Name="PresetState" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" Text="只改画质相关项，其他手写 FastFlag 保留"/>
+                    </StackPanel>
+                  </StackPanel>
+                </DockPanel>
+                <UniformGrid x:Name="PresetCards" Columns="3" Margin="0,12,-10,0"/>
+                <Border x:Name="FFlagStatusBar" Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,12,0,0">
+                  <DockPanel>
+                    <Button x:Name="FFlagRescanBtn" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="重新注入" Padding="10,4" Margin="10,0,0,0" VerticalAlignment="Center" Click="ReapplyFlags_Click" ToolTip="重新读取当前 FastFlag 并写入已接管的窗口；新窗口会自动发现并注入"/>
+                    <Grid Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,8,0"><Ellipse x:Name="FFlagDot" Width="7" Height="7" Fill="{StaticResource Faint}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock x:Name="FFlagState" Text="实时注入待命" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock x:Name="FFlagDetail" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,1,0,0" Text="启动极光窗口后自动扫描并写入 FastFlag，JSON 仍会在启动时照常写入" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </StackPanel>
+            </Border>
             <Border Style="{StaticResource Panel}" Margin="0,0,0,14">
               <StackPanel>
                 <StackPanel x:Name="FlagSegs"/>
