@@ -1,0 +1,10 @@
+bin/
+obj/
+out/
+旧版本/
+发布/*/
+*.exe
+*.zip
+*.pem
+*.sig
+__pycache__/

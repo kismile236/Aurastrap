@@ -1,0 +1,285 @@
+# 中文原文 => 英文。左边必须能在源码里找到，否则 make_en.py 会停下来报错。
+[App.xaml.cs]
+"出错了：" => "Something went wrong: "
+[Theme.xaml]
+>Microsoft YaHei UI< => >Segoe UI, Microsoft YaHei UI<
+[MainWindow.xaml.cs]
+$"新版 {ready} 已就绪" : $"版本 {MyVersion}" => $"{ready} is ready" : $"Version {MyVersion}"
+$"新版 {r} 已就绪" : "已经是最新版" => $"{r} is ready" : "You have the latest version"
+正在下载新版 {u.Version} => Downloading {u.Version}
+新版 {u.Version} 已就绪，点左下角“重启更新” => {u.Version} is ready. Click \"Restart to update\" at the bottom left
+没连上更新服务器，请检查网络或加速器 => Can't reach the update server. Check your connection or VPN
+更新没装上： => The update wasn't installed: 
+"重启极光？", "Roblox 窗口会留着，但重启以后，它们掉线了不会自动重进。", "重启" => "Restart Aurastrap?", "Roblox windows stay open, but they won't auto-rejoin after the restart if they get disconnected.", "Restart"
+还在忙，请等它做完再重启。 => Still busy. Please wait for it to finish before restarting.
+FastFlag 没写进去： => the FastFlags weren't written: 
+选一个 FastFlag 文件 => Choose a FastFlag file
+这个文件太大，不像 FastFlag => This file is too large to be a FastFlag file
+导入好了，点“保存”才会生效 => Imported. Click Save to apply it
+以后打开的窗口用 {v.Id}，已经开着的不变 => New windows will use {v.Id}. Open windows don't change
+$"删除 {v.Id}？", "以后要用得重新下载。", "删除" => $"Delete {v.Id}?", "You'll have to download it again to use it later.", "Delete"
+{v.Id} 下载好了，点“使用”就能切换 => {v.Id} downloaded. Click Use to switch to it
+这个字体没有中文，中文会用原来的字体 => This font has no Chinese characters. Chinese text will keep the original font
+原图太大，100% 按 32 像素算 => Large image: 100% is set to 32 px
+have ? "已下载最新版" : "下载最新版" => have ? "Latest installed" : "Download latest"
+{r.Title}：{why} => {r.Title}: {why}
+这个号在别的设备上进了游戏，不自动重进 => this account joined from another device, so it won't auto-rejoin
+连着 10 次都没进去，先不试了 => couldn't rejoin after 10 tries in a row, stopped
+GiveUp(r, "登录失效，请重新添加") => GiveUp(r, "login expired, please add it again")
+还开着别的窗口，自动重进会串号 => other windows are open and accounts could get mixed up, so it won't auto-rejoin
+{r.Title} 掉线了，已重新打开 => {r.Title} was disconnected and has been reopened
+没有管理员权限，清理不了内存 => Can't clean memory without administrator permission
+现在占用 { => In use now: {
+$"内存清理好了，腾出 { => $"Memory cleaned, freed {
+内存清理好了，没多少可以腾的 => Memory cleaned, there wasn't much to free
+内存没清理成功 => Memory cleanup failed
+$"已添加 {a.Name}。别在 Roblox 里退出登录，不然要重新添加" : $"{a.Name} 的登录已更新" => $"{a.Name} added. Don't log out inside Roblox, or you'll have to add it again" : $"{a.Name}'s login was updated"
+"改备注", "", "保存" => "Edit note", "", "Save"
+n < 0 ? "不改" : n == 0 ? "自动" => n < 0 ? "Keep" : n == 0 ? "Auto"
+n < 0 ? "不改" : $"{n}" => n < 0 ? "Keep" : $"{n}"
+"最上面的尖" : "正中间" => "Top tip" : "Center"
+没能还原上次的登录： => Couldn't restore the previous login: 
+"多开已开启" : "多开没开启" => "Multi-instance on" : "Multi-instance off"
+$"{windows.Count} 个窗口" : "先关掉所有 Roblox" => $"{windows.Count} window{(windows.Count == 1 ? "" : "s")}" : "Close all Roblox first"
+"画质和帧率没改成：" => "graphics quality and frame rate weren't set: "
+"鼠标指针没换成：" => "the cursor wasn't changed: "
+"字体没换成：" => "the font wasn't changed: "
+string.Join("；", bad) => string.Join("; ", bad)
+$"{text}。但{gameSetError}。" => $"{text}, but {gameSetError}."
+f?.Name ?? "默认" => f?.Name ?? "Default"
+"选字体…" => "Choose font…"
+chinese ? "一起来玩游戏 Roblox 123" : "Hello Roblox 123" => "Hello Roblox 123"
+有的版本还没换回原来的字体，下次打开它时会再换。 => Some versions still have the changed font. It will be restored the next time you open them.
+Title = "选一个字体文件", Filter = "字体| => Title = "Choose a font file", Filter = "Fonts|
+"选图片…" => "Choose image…"
+$"大小 {settings.CursorPercent}%（{px} 像素）" => $"Size {settings.CursorPercent}% ({px} px)"
+有的版本还没换回原来的指针，下次打开它时会再换。 => Some versions still have the changed cursor. It will be restored the next time you open them.
+Title = "选一张指针图片（最好是背景透明的 PNG）", Filter = "图片| => Title = "Choose a cursor image (a PNG with a transparent background works best)", Filter = "Images|
+还没有可用的 Roblox => No usable Roblox yet
+"打开 1 个窗口，用当前登录的号" : $"打开 {n} 个窗口" => "Open 1 window with the current login" : $"Open {n} window{(n == 1 ? "" : "s")}"
+"没认出这个游戏。请填数字 ID，或粘贴游戏链接、私服链接。" => "Game not recognized. Enter a numeric ID, or paste a game link or private server link."
+"正在打开…" => "Opening…"
+LaunchBtn.Content = "启动" => LaunchBtn.Content = "Launch"
+Roblox 比极光先打开了，要先关掉它才能多开。 => Roblox was opened before Aurastrap. It has to be closed before you can run multiple windows.
+多开还是没开启，请稍等几秒再试。 => Multi-instance is still off. Wait a few seconds and try again.
+"需要先关闭 Roblox", $"{why}\n会关闭 {list.Count} 个（包括在后台的），没保存的游戏进度可能会丢。", "关闭并继续" => "Roblox needs to be closed first", $"{why}\nThis closes {list.Count} Roblox process{(list.Count == 1 ? "" : "es")}, including any in the background. Unsaved game progress may be lost.", "Close and continue"
+没有可用的 Roblox，请先到“版本”页下载一个。 => No usable Roblox. Download one on the Versions page first.
+正在用账号窗口，请选一个账号再开。 => Account windows are open. Select an account to launch.
+Started("正在打开") => Started("Opening")
+旧的“Roblox多开器”还开着，两个一起用会串号。请先退出它（右下角托盘图标右键退出）。 => The old multi-instance tool (Roblox多开器) is still running, and using both mixes up accounts. Exit it first: right-click its tray icon at the bottom right.
+选中的号都已经开着了。同一个号开两个会互相踢。 => The selected accounts are already open. Opening the same account twice makes them kick each other out.
+已经开着的窗口会和账号窗口串号。", w => Windows that are already open would mix up accounts with the new ones.", w
+{a.Title}：登录失效，请重新添加 => {a.Title}: login expired, please add it again
+{a.Title}：Roblox 登录失败 => {a.Title}: Roblox login failed
+{a.Title}：Roblox 把它并进了另一个窗口。请关掉所有 Roblox，再重开极光试试 => {a.Title}: Roblox merged it into another window. Close all Roblox windows, restart Aurastrap and try again
+{a.Title}：窗口自己关了 => {a.Title}: the window closed by itself
+{a.Title}：等了 40 秒还没登录好，请看一下那个窗口 => {a.Title}: still not logged in after 40 seconds, please check that window
+$"{a.Title}：{ex.Message}" => $"{a.Title}: {ex.Message}"
+没能锁住登录文件： => Couldn't lock the login file: 
+string.Join("、", dup => string.Join(", ", dup
+)}：已经开着，跳过了 => )}: already open, skipped
+"有的窗口没开好" => "Some windows didn't open properly"
+"知道了" => "OK"
+$"{ok} 个窗口都登录好了" => ok == 1 ? "1 window is logged in" : $"All {ok} windows are logged in"
+正在打开网页选的游戏 => Opening the game from the website
+请先退出旧的“Roblox多开器”。 => Exit the old multi-instance tool (Roblox多开器) first.
+添加账号时要用没登录的 Roblox。 => Adding an account needs a logged-out Roblox.
+"等你登录" => "waiting for login"
+"请在 Roblox 里登录", "Roblox 正在打开。登录你要添加的号，登录好会自动保存，不用点别的。", null, "取消" => "Log in inside Roblox", "Roblox is opening. Log in to the account you want to add. It is saved automatically once you're logged in.", null, "Cancel"
+"登录后确认账号" => "checking account after login"
+已检测到登录，正在确认是哪个号…（网络有点慢，会自动重试） => Login detected. Checking which account it is… (The network is a bit slow, retrying automatically.)
+正在用账号窗口，请先关掉所有 Roblox。 => Account windows are open. Close all Roblox windows first.
+Roblox 里现在没有登录账号。 => No account is logged in to Roblox right now.
+网络不通，请稍后再试。 => No connection. Please try again later.
+Roblox 当前的登录已经失效，请重新登录。 => The current Roblox login has expired. Please log in again.
+没找到旧多开器的账号。 => No accounts found from the old multi-instance tool.
+"这些账号都已经有了" : $"导入了 {add.Count} 个账号" => "You already have all of these accounts" : $"Imported {add.Count} account{(add.Count == 1 ? "" : "s")}"
+$"删除 {vm.Title}？", "只从极光里删除，不影响 Roblox 账号本身。以后要用得重新添加。", "删除" => $"Remove {vm.Title}?", "This only removes it from Aurastrap. The Roblox account itself is not affected. To use it here again, you'll have to add it again.", "Remove"
+"已删除" => "Deleted"
+编号不对。它是 version- 加 16 位数字和字母。 => Invalid ID. It should be version- followed by 16 letters and digits.
+已取消。下好的部分会保留，下次接着下。 => Canceled. What was downloaded is kept, so it can continue next time.
+你点了“全部关闭”。 => You clicked “Close all”.
+"让极光接管网页启动？", "会改一项系统设置：在网页上点“开始”时用极光打开。随时可以关掉恢复。\nRoblox 或 Bloxstrap 更新后可能会抢回去，到时重新打开这个开关就行。", "打开" => "Let Aurastrap handle website launches?", "This changes one system setting: clicking Play on the website will open Aurastrap. Turn it off at any time to undo this.\nA Roblox or Bloxstrap update may take it back. If that happens, just turn this on again.", "Turn on"
+已保存，下次打开窗口时生效 => Saved. Takes effect the next time you open a window.
+"退出极光？", "Roblox 窗口还开着。退出后新开的窗口会互相顶掉。只是不想看到它的话，最小化就行。", "退出" => "Exit Aurastrap?", "Roblox windows are still open. After you exit, newly opened windows will replace each other. If you just want it out of the way, minimize it instead.", "Exit"
+还在忙，请等它做完再退出。 => Still working. Please wait for it to finish before exiting.
+string? no = "取消" => string? no = "Cancel"
+"主号" => "Main"
+"小号一" => "Alt 1"
+"挂机用的号，备注特别特别长" => "AFK account with a very very long note"
+"昵称" => "Nickname"
+"官方", "x" => "Official", "x"
+"极光", "y" => "Aurastrap", "y"
+"正在下载  104 => "Downloading  104
+"需要先关闭 Roblox", "已经开着的窗口会和账号窗口串号。\n会关闭 2 个（包括在后台的），没保存的游戏进度可能会丢。", "关闭并继续" => "Roblox needs to be closed first", "Windows that are already open would mix up accounts with the new ones.\nThis closes 2 Roblox processes, including any in the background. Unsaved game progress may be lost.", "Close and continue"
+[ViewModels.cs]
+$"{d} 发布" => $"Released {d}"
+"请重新登录" => "Log in again"
+$"{W.Start:HH:mm} 打开 => $"Opened {W.Start:HH:mm}
+"  ·  后台" => "  ·  Background"
+重进过 {rejoins} 次 => rejoined {rejoins}×
+"正在运行" => "Running"
+"可以用" => "Ready"
+"网络不通，没查到" => "No connection, not checked"
+"正在检查…" => "Checking…"
+"新旧文件混装，不能用" => "Mixed files, unusable"
+"最新" : "旧版" => "Latest" : "Older"
+"使用中" : "使用" => "In use" : "Use"
+[Core/Cursors.cs]
+"默认" => "Default"
+"极光" => "Aurora"
+"黑色" => "Black"
+"粉色" => "Pink"
+"圆点" => "Dot"
+"准星" => "Crosshair"
+"圆环" => "Ring"
+图片太大了，请选 20 MB 以内的。 => The image file is too large. Choose one under 20 MB.
+这个文件打不开，请选 PNG、JPG、BMP 或 GIF 图片。 => This file can't be opened. Choose a PNG, JPG, BMP or GIF image.
+图片太大了，长和宽都要在 4096 以内。 => The image is too large. Width and height must be 4096 or less.
+这张图是全透明的，看不见。 => This image is fully transparent, so it can't be seen.
+"自己的图" => "My image"
+这个版本里没找到指针图片 => no cursor images found in this version
+指针图片写不进去，可能正被 Roblox 占用 => the cursor images can't be written, Roblox may be using them
+[Core/Fonts.cs]
+"微软雅黑" => "YaHei"
+"雅黑粗体" => "YaHei Bold"
+"黑体" => "SimHei"
+"楷体" => "KaiTi"
+"仿宋" => "FangSong"
+"宋体" => "SimSun"
+"自己的字体" => "My font"
+字体文件太大了，请选 80 MB 以内的。 => The font file is too large. Choose one under 80 MB.
+这个字体文件打不开，请换一个 TTF 或 OTF 字体。 => This font file can't be opened. Try another TTF or OTF font.
+这不是能用的字体文件，请选 TTF、OTF 或 TTC。 => This is not a usable font file. Choose a TTF, OTF or TTC.
+new Typeface("Microsoft YaHei UI") => new Typeface("Segoe UI")
+            var chinese = tf!.CharacterToGlyphMap.ContainsKey('永'); => 
+text ??= chinese ? "永" : "Aa"; => text ??= "Aa";
+if (!tf.CharacterToGlyphMap => if (!tf!.CharacterToGlyphMap
+这个版本里没找到字体清单 => no font list found in this version
+TrimEnd('。') => TrimEnd('.')
+字体文件不见了，请重新选 => the font file is missing, please choose it again
+字体写不进去，可能正被 Roblox 占用 => the font can't be written, Roblox may be using it
+[Core/GameSettings.cs]
+还没有 Roblox 的设置文件，先进一次游戏再试 => Roblox has no settings file yet, join a game once and try again
+Roblox 的设置文件格式变了 => the format of the Roblox settings file has changed
+Roblox 的设置文件写不进去 => the Roblox settings file can't be written
+[Core/HangWatch.cs]
+"临界区", "窗口消息", "互斥体", "跨进程调用", "COM", "等线程", "等进程", "线程", "COM激活", "未知", "套接字" => "critical section", "window message", "mutex", "ALPC", "COM", "thread wait", "process wait", "thread", "COM activation", "unknown", "socket"
+"查不到" => "unavailable"
+"（互相等，死锁）" => " (deadlock)"
+未响应约 {sec:F0} 秒  阶段：{stage()}  占用 {busy:F1} 个处理器核心  等待：{string.Join(" ； ", chains)} => not responding for about {sec:F0} s  stage: {stage()}  using {busy:F1} CPU cores  waiting on: {string.Join(" ; ", chains)}
+[Core/Launcher.cs]
+写完又被别的程序改了 => another program changed the file right after it was written
+最多同时开 {MaxSlots} 个窗口。 => You can open at most {MaxSlots} windows at once.
+" 不是联接目录。" => " is not a junction folder."
+路径里有非法字符。 => The path contains invalid characters.
+创建联接目录失败： => Couldn't create the junction folder: 
+启动参数不对。 => Invalid launch arguments.
+启动失败。 => Launch failed.
+最外层必须是 { }。 => The outermost level must be { }.
+“{p.Name}”的值不能是列表或对象。 => The value of “{p.Name}” can't be a list or an object.
+第 {e.LineNumber + 1} 行格式不对。 => Invalid format on line {e.LineNumber + 1}.
+[Core/Versions.cs]
+Source == "极光" => Source == "Aurastrap"
+(Paths.Versions, "极光") => (Paths.Versions, "Aurastrap")
+"Versions"), "官方") => "Versions"), "Official")
+只能删除极光自己下载的版本。 => Only versions downloaded by Aurastrap can be deleted.
+这个版本正在运行，请先关掉对应的窗口。 => This version is running. Close its windows first.
+安装清单的格式不认识。 => Unknown install manifest format.
+安装清单内容异常： => Unexpected content in the install manifest: 
+版本编号不对。 => Invalid version ID.
+这个版本已经下载过了。 => This version is already downloaded.
+"正在查询版本" => "Checking version"
+Roblox 服务器上没有这个版本，请检查编号（要填 Windows 玩家版的）。 => The Roblox servers don't have this version. Check the ID (it must be a Windows player version).
+这个编号不是 Windows 玩家版。 => This ID is not a Windows player version.
+这个版本里有不认识的组件 {unknown.Name}，装出来可能打不开，已停止。 => This version contains an unknown component, {unknown.Name}, and might not start, so the install was stopped.
+磁盘空间不够，至少需要 {(need >> 20) + 200} MB。 => Not enough disk space. At least {(need >> 20) + 200} MB is needed.
+"正在下载" => "Downloading"
+"正在解压" => "Extracting"
+解压后缺少必要文件，这个版本用不了。 => Required files are missing after extraction. This version can't be used.
+"完成" => "Done"
+下载超时 => Download timed out
+大小不符 => Size mismatch
+校验不通过 => Checksum mismatch
+{p.Name} 下载失败：{e.Message} => {p.Name} failed to download: {e.Message}
+压缩包里有越界路径，已停止。 => The archive contains an unsafe path, so it was stopped.
+[MainWindow.xaml]
+版本 ID，例如 2c6fd5e09aaf4cfa => Version ID, for example 2c6fd5e09aaf4cfa
+"从文件导入" => "Import file"
+"重启更新" => "Restart to update"
+"自动更新" => "Automatic updates"
+"检查更新" => "Check for updates"
+游戏 ID、游戏链接或私服链接，不填就打开主页 => Game ID, game link or private server link (empty = home page)
+"掉线自动重进" => "Auto-rejoin"
+"网页登录" => "Log in on the web"
+"在 Roblox 里登录" => "Log in in Roblox"
+"保存 Roblox 当前登录的号" => "Save Roblox's current login"
+"从旧多开器导入" => "Import from the old tool"
+"下载指定版本" => "Download a version"
+"下载" => "Download"
+"画质和帧率" => "Graphics and frame rate"
+"自动清理内存" => "Auto memory cleanup"
+"占用超过多少就清理" => "Clean when usage is above"
+"立即清理" => "Clean now"
+"数据文件夹" => "Data folder"
+"打开" => "Open"
+Title="极光" => Title="Aurastrap"
+<TextBlock Text="极光" => <TextBlock Text="Aurastrap"
+            <TextBlock Text="Aurastrap" FontSize="11.5" => <TextBlock Text="Roblox launcher" FontSize="11.5"
+"多开已开启" => "Multi-instance on"
+"0 个窗口" => "0 windows"
+"菜单" => "MENU"
+Content="启动" IsChecked => Content="Launch" IsChecked
+Content="账号" => Content="Accounts"
+Content="版本" => Content="Versions"
+Content="窗口" => Content="Windows"
+Content="设置" => Content="Settings"
+Text="启动" => Text="Launch"
+"还没有账号" => "No accounts yet"
+"去添加账号" => "Add an account"
+Click="Launch_Click" Content="启动" => Click="Launch_Click" Content="Launch"
+"打开 1 个窗口" => "Open 1 window"
+"换版本" => "Change version"
+"添加账号" => "Add account"
+Text="账号" => Text="Accounts"
+"改备注" => "Edit note"
+Content="删除" Click="DeleteAccount_Click" => Content="Remove" Click="DeleteAccount_Click"
+Text="版本" => Text="Versions"
+"下载最新版" => "Download latest"
+Content="取消" => Content="Cancel"
+Content="删除" Click="DeleteVersion_Click" => Content="Delete" Click="DeleteVersion_Click"
+"全部关闭" => "Close all"
+Text="窗口" => Text="Windows"
+"切到前面" => "Bring to front"
+Content="关闭" => Content="Close"
+"没有开着的窗口" => "No open windows"
+Text="设置" => Text="Settings"
+"图像画质" => "Graphics quality"
+"最高帧率" => "Maximum frame rate"
+"游戏字体" => "Game font"
+"换一个字体" => "Change font"
+"鼠标指针" => "Mouse cursor"
+"指针大小" => "Cursor size"
+"回到 100%" => "Reset to 100%"
+"点击位置" => "Click point"
+"换一张图" => "Change image"
+"网页启动也用极光" => "Use Aurastrap for website launches"
+"保存" => "Save"
+"最小化" => "Minimize"
+"最大化" => "Maximize"
+Name="关闭" => Name="Close"
+[WebLogin.xaml]
+"网页登录" => "Web login"
+"关闭" => "Close"
+正在打开登录网页… => Opening the login page…
+"重试" => "Try again"
+[WebLogin.xaml.cs]
+正在打开登录网页… => Opening the login page…
+网页打不开，请检查网络或加速器。 => Can't open the page. Check your connection or VPN.
+这台电脑没有 Edge WebView2 组件，请先从微软官网安装，或者改用“在 Roblox 里登录”。 => This PC doesn't have the Edge WebView2 Runtime. Install it from Microsoft's website, or use \"Log in in Roblox\" instead.
+"网页打不开：" => "Can't open the page: "
+[Core/Updater.cs]
+Edition = "zh" => Edition = "en"
+更新信息不对 => the update information is invalid
+更新的签名不对，没有安装 => the update's signature is wrong, so it wasn't installed
+更新文件不完整，没有安装 => the update file is incomplete, so it wasn't installed
