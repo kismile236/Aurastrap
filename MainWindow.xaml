@@ -269,7 +269,17 @@
           <Button DockPanel.Dock="Right" Content="从文件导入" Click="ImportFlags_Click" VerticalAlignment="Center" Margin="0,0,10,0"/>
           <TextBlock Style="{StaticResource H1}" Text="FastFlag"/>
         </DockPanel>
-        <TextBox x:Name="FlagsBox" Grid.Row="1" AcceptsReturn="True" AcceptsTab="True" Padding="18,16" FontSize="14" FontFamily="Cascadia Mono, Consolas" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
+        <ScrollViewer x:Name="FlagScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,-17,0">
+          <StackPanel Margin="0,0,17,0">
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,14">
+              <StackPanel>
+                <StackPanel x:Name="FlagSegs"/>
+                <UniformGrid x:Name="FlagSwitches" Columns="2" Margin="0,8,-24,0"/>
+              </StackPanel>
+            </Border>
+            <TextBox x:Name="FlagsBox" Height="260" TextChanged="Flags_Changed" AcceptsReturn="True" AcceptsTab="True" Padding="18,16" FontSize="14" FontFamily="Cascadia Mono, Consolas" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
+          </StackPanel>
+        </ScrollViewer>
       </Grid>
 
       <!-- 设置 -->

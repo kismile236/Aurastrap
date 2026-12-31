@@ -28,6 +28,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         AccList.ItemsSource = HomeList.ItemsSource = accounts;
         GameBox.Text = settings.LastGame;
+        BuildFlags();
         FlagsBox.Text = Launcher.ReadFlags();
         RejoinSwitch.IsChecked = settings.AutoRejoin;
         PageSet.IsVisibleChanged += (_, _) => ShowMemory();
@@ -288,7 +289,7 @@ public partial class MainWindow : Window
         foreach (var v in versions) settings.Remember(v.Hash, v.Version);
         var act = ActiveVersion();
         VerList.ItemsSource = versions.Select(v => new VerVm(v, v == act, latestHash, VersionStore.Mixed(v, settings.Known), settings.Known.FirstOrDefault(k => k.Hash == v.Hash)?.Released)).ToList();
-        KnownList.ItemsSource = settings.Known.Where(k => k.Hash != latestHash && !versions.Any(v => v.Hash == k.Hash && v.Managed)).OrderByDescending(k => k.Released).Select(k => new KnownVm(k)).ToList();
+        KnownList.ItemsSource = settings.Known.Where(k => !versions.Any(v => v.Hash == k.Hash && v.Managed)).OrderByDescending(k => k.Hash == latestHash).ThenByDescending(k => k.Released).Select(k => new KnownVm(k)).ToList();
         var have = latestHash != "" && versions.Any(v => v.Managed && v.Hash == latestHash);
         LatestBtn.Content = have ? "已下载最新版" : "下载最新版";
         LatestBtn.IsEnabled = latestHash != "" && download == null && !have;
@@ -854,6 +855,53 @@ public partial class MainWindow : Window
         catch (Exception ex) { Toast(ex.Message, true); }
         ProtoSwitch.IsChecked = settings.Protocol;
     }
+    readonly List<Action<string>> flagViews = new();
+    bool flagSync;
+    void BuildFlags()
+    {
+        foreach (var o in FlagOptions.All)
+        {
+            var row = new DockPanel { Margin = o.IsSwitch ? new Thickness(0, 8, 24, 8) : new Thickness(0, 5, 0, 5) };
+            var buttons = new List<RadioButton>();
+            if (o.IsSwitch)
+            {
+                var c = new CheckBox { Style = (Style)FindResource("Switch"), VerticalAlignment = VerticalAlignment.Center };
+                System.Windows.Automation.AutomationProperties.SetName(c, o.Name);
+                c.Checked += (_, _) => { if (!flagSync) PickFlag(o, 1); }; c.Unchecked += (_, _) => { if (!flagSync) PickFlag(o, 0); };
+                flagViews.Add(json => c.IsChecked = FlagOptions.Current(o, json) == 1);
+                DockPanel.SetDock(c, Dock.Right); row.Children.Add(c); FlagSwitches.Children.Add(row);
+            }
+            else
+            {
+                var bar = new StackPanel { Orientation = Orientation.Horizontal };
+                foreach (var (label, i) in o.Choices.Select((c, i) => (c.Label, i)))
+                {
+                    var r = new RadioButton { Style = (Style)FindResource("Seg"), Content = label };
+                    r.Checked += (_, _) => { if (!flagSync) PickFlag(o, i); };
+                    bar.Children.Add(r); buttons.Add(r);
+                }
+                flagViews.Add(json => { var now = FlagOptions.Current(o, json); for (var i = 0; i < buttons.Count; i++) buttons[i].IsChecked = i == now; });
+                var box = new Border { Style = (Style)FindResource("SegBox"), Child = bar };
+                DockPanel.SetDock(box, Dock.Right); row.Children.Add(box); FlagSegs.Children.Add(row);
+            }
+            row.Children.Add(new TextBlock { Text = o.Name, VerticalAlignment = VerticalAlignment.Center });
+        }
+    }
+    string goodFlags = "{}";
+    /// <summary>选项和下面的文字是同一份内容，改哪边另一边都跟着变。点选项马上保存。</summary>
+    void PickFlag(FlagOption o, int i)
+    {
+        if (Launcher.CheckFlags(FlagsBox.Text) is { } err) { Toast(err, true); ShowFlags(goodFlags); return; }
+        FlagsBox.Text = FlagOptions.Set(o, FlagsBox.Text, i);
+        Paths.AtomicWrite(Paths.FlagsFile, System.Text.Encoding.UTF8.GetBytes(FlagsBox.Text));
+    }
+    void Flags_Changed(object s, TextChangedEventArgs e) { if (Launcher.CheckFlags(FlagsBox.Text) == null) ShowFlags(goodFlags = FlagsBox.Text); }
+    void ShowFlags(string json)
+    {
+        flagSync = true;
+        foreach (var v in flagViews) v(json);
+        flagSync = false;
+    }
     void SaveFlags_Click(object s, RoutedEventArgs e)
     {
         if (Launcher.CheckFlags(FlagsBox.Text) is { } err) { Toast(err, true); return; }
@@ -979,18 +1027,19 @@ public partial class MainWindow : Window
         AddMenu.IsOpen = true; await Task.Delay(500);
         { var r = new RenderTargetBitmap(292, 260, 96, 96, PixelFormats.Pbgra32); r.Render(AddMenuBox); var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(r)); using var f = File.Create(Path.Combine(dir, "2b-menu.png")); enc.Save(f); }
         AddMenu.IsOpen = false;
-        latestHash = "version-aaaaaaaaaaaaaaaa"; latestVersion = "0.749.0.7491426";
+        latestHash = "version-dad5a61e875c45b3"; latestVersion = "0.749.0.7491426";
         settings.Remember("version-7f3b91c04de2a865", "0.747.0.7471481"); settings.Known[^1].Released = new DateTime(2026, 11, 30, 23, 1, 13);
         settings.Remember("version-70bb79661b974de9", "0.750.0.7502041"); settings.Known[^1].Released = new DateTime(2026, 12, 7, 23, 27, 9);
         settings.Remember("version-c1f9d027352b4852", "0.751.0.7511602");
+        settings.Remember(latestHash, "0.751.0.7511608"); settings.Known[^1].Released = new DateTime(2026, 12, 29, 9, 17, 7);
         NavVer.IsChecked = true;
-        VerList.ItemsSource = new[] { new VerVm(new("version-aaaaaaaaaaaaaaaa", "0.749.0.7491426", "官方", "x"), false, latestHash, false, new DateTime(2026, 12, 29)), new VerVm(new("version-2c6fd5e09aaf4cfa", "0.748.0.7481526", "极光", "y"), true, latestHash, false, new DateTime(2026, 12, 7)), new VerVm(new("version-2c6fd5e09aaf4cfa", "0.748.0.7481526", "Bloxstrap", "z"), false, latestHash, true, new DateTime(2026, 12, 7)) };
+        VerList.ItemsSource = new[] { new VerVm(new("version-dad5a61e875c45b3", "0.749.0.7491426", "官方", "x"), false, latestHash, false, new DateTime(2026, 12, 29)), new VerVm(new("version-2c6fd5e09aaf4cfa", "0.748.0.7481526", "极光", "y"), true, latestHash, false, new DateTime(2026, 12, 7)), new VerVm(new("version-2c6fd5e09aaf4cfa", "0.748.0.7481526", "Bloxstrap", "z"), false, latestHash, true, new DateTime(2026, 12, 7)) };
         DlPanel.Visibility = Visibility.Visible; DlBar.Value = 0.46; DlText.Text = "正在下载  104 / 229 MB";
         await Shot("3-versions");
         NavWin.IsChecked = true; WinEmpty.Visibility = Visibility.Collapsed;
         WinList.ItemsSource = new[] { new WinVm(new(1234, "", "", true, DateTime.Now, 900L << 20), "demo_one", accounts[0], 2), new WinVm(new(2345, "", "", false, DateTime.Now, 120L << 20), "Roblox") };
         await Shot("4-windows");
-        NavFlag.IsChecked = true; FlagsBox.Text = "{\n  \"FFlagHandleAltEnterFullscreenManually\": \"False\",\n  \"DFIntCSGLevelOfDetailSwitchingDistance\": \"0\"\n}"; await Shot("4b-flags");
+        NavFlag.IsChecked = true; PickFlag(FlagOptions.All[2], 1); PickFlag(FlagOptions.All[3], 1); PickFlag(FlagOptions.All[5], 1); await Shot("4b-flags"); FlagScroll.ScrollToEnd(); await Shot("4c-flags-end");
         NavSet.IsChecked = true; await Shot("5-settings");
         PageSet.ScrollToVerticalOffset(330); await Shot("5b-cursor"); PageSet.ScrollToEnd(); ShowVersion("9.9.9"); await Shot("5g-end"); ShowVersion(null); PageSet.ScrollToVerticalOffset(330);
         PickFont("simkai.ttf"); await Shot("5e-font");

@@ -10,7 +10,7 @@ How to use
 5. On the Versions page you can download or switch to an older version (downgrade).
 6. On the Settings page you can change graphics quality, frame rate, font and mouse cursor. They apply the next time you open a window from Aurastrap. Choose Keep or Default to go back to the original.
 7. On the Settings page you can clean memory automatically, or click Clean now. Cleaning needs administrator permission, so Windows will ask you. With automatic cleaning on, it asks each time you open Aurastrap.
-8. On the FastFlag page, enter your FastFlags and click Save. They are written into Roblox the next time you open a window from Aurastrap. Clear them and save to go back to the original. Roblox only accepts some FastFlags and ignores the rest.
+8. On the FastFlag page, pick options and switches. They are saved right away and written into Roblox the next time you open a window from Aurastrap. You can also type your own below and click Save. Set everything to Default and turn the switches off to go back to the original. Roblox only accepts some FastFlags and ignores the rest.
 9. New versions are downloaded automatically. Click Restart to update at the bottom left to switch. You can turn off Automatic updates on the Settings page.
 
 Requirements

@@ -230,6 +230,19 @@ foreach (var (m, why) in new[] { (Man("9.0.1", "../a.exe"), "名字带路径"), 
     Ok(Updater.OnDisk("no-such.exe") == new Version(), "没有文件不出错");
 }
 
+// ---- FastFlag 选项 ----
+{
+    FlagOption Opt(string key) => FlagOptions.All.Single(o => o.Keys.Contains(key));
+    var tex = Opt("DFIntTextureQualityOverride"); var grass = Opt("FIntFRMMaxGrassDistance"); const string mineJ = "{ \"DFIntX\": 5, \"FFlagY\": true, \"S\": \"a+b\" }";
+    Ok(FlagOptions.All.All(o => FlagOptions.Current(o, "{}") == 0 && FlagOptions.Current(o, mineJ) == 0), "没写就是默认");
+    Ok(FlagOptions.All.All(o => Enumerable.Range(0, o.Choices.Length).All(i => { var j = FlagOptions.Set(o, mineJ, i); return Launcher.CheckFlags(j) == null && FlagOptions.Current(o, j) == i && FlagOptions.All.Where(x => x != o).All(x => FlagOptions.Current(x, j) == 0); })), "每个选项选了都认得出来，互不影响");
+    Ok(FlagOptions.All.SelectMany(o => o.Keys).GroupBy(k => k).All(g => g.Count() == 1), "没有两个选项管同一条");
+    var j2 = FlagOptions.Set(tex, FlagOptions.Set(grass, mineJ, 1), 3); Ok(j2.Contains("\"DFIntX\": 5") && j2.Contains("\"FFlagY\": true") && j2.Contains("a+b") && FlagOptions.Current(tex, j2) == 3 && FlagOptions.Current(grass, j2) == 1, "手写的内容原样留着");
+    Ok(FlagOptions.Set(tex, FlagOptions.Set(grass, j2, 0), 0).Split('\n').Length == 5 && Launcher.CheckFlags(FlagOptions.Set(tex, FlagOptions.Set(tex, "{}", 1), 0)) == null, "选回默认就删干净");
+    Ok(FlagOptions.Current(tex, "{\"DFIntTextureQualityOverride\":\"7\"}") == -1 && FlagOptions.Current(grass, "{\"FIntFRMMaxGrassDistance\":0,\"FIntFRMMinGrassDistance\":0}") == 1, "手写别的值不乱认，写成数字也认");
+    Ok(FlagOptions.Current(tex, FlagOptions.Set(tex, "{\"DFIntTextureQualityOverride\":\"1\",\"DFIntTextureQualityOverride\":\"2\"}", 2)) == 2, "重复写的也能换");
+}
+
 // ---- 画质和帧率 ----
 Ok(GameSettings.Apply(5, 60) != null, "没有设置文件时说明原因");
 var gf = Path.Combine(Paths.RobloxRoot, "GlobalBasicSettings_13.xml"); var gs = Path.Combine(Paths.RobloxRoot, "GlobalBasicSettings_13_Studio.xml"); Directory.CreateDirectory(Paths.RobloxRoot);

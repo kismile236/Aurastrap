@@ -283,3 +283,21 @@ Edition = "zh" => Edition = "en"
 更新信息不对 => the update information is invalid
 更新的签名不对，没有安装 => the update's signature is wrong, so it wasn't installed
 更新文件不完整，没有安装 => the update file is incomplete, so it wasn't installed
+
+[Core/FlagOptions.cs]
+图形接口 => Graphics API
+抗锯齿 => Anti-aliasing
+贴图质量 => Texture quality
+模型细节 => Model detail
+强制渲染等级 => Force render level
+去掉草 => Remove grass
+灰色天空 => Gray sky
+暂停光影更新 => Pause lighting updates
+忽略系统缩放 => Ignore display scaling
+独占全屏 => exclusive fullscreen
+"默认" => "Default"
+"最低" => "Lowest"
+"低" => "Low"
+"中" => "Medium"
+"高" => "High"
+"最高" => "Highest"
