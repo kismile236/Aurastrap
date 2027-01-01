@@ -330,7 +330,6 @@
                   <Border Style="{StaticResource IconTile}" Width="34" Height="34" CornerRadius="10" Margin="0,0,11,0"><TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border>
                   <StackPanel VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource H2}" Text="画质和帧率"/>
-                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" Text="启动前写入 Roblox 设置；「不改」为画质 10、最高帧率 240"/>
                   </StackPanel>
                 </StackPanel>
                 <DockPanel Margin="0,12,0,0"><Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="QualitySeg" Orientation="Horizontal"/></Border><TextBlock Text="图像画质" VerticalAlignment="Center"/></DockPanel>

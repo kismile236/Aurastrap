@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Aurastrap</AssemblyName>
     <RootNamespace>Podstrap</RootNamespace>
-    <Version>1.8.5</Version>
+    <Version>1.8.6</Version>
     <Authors>kismile</Authors>
     <Company>kismile</Company>
     <Copyright>kismile · discord.gg/rjrhub</Copyright>

@@ -493,7 +493,6 @@ Content="启动" Click="LaunchAccount_Click" => Content="Launch" Click="LaunchAc
 "实时注入开关" => "Live injection switch"
 打开：极光启动的窗口会实时写入 FastFlag。关闭：不再实时注入，启动时仍会通过 JSON 写入 => On: FastFlags are written live to windows launched by Aurastrap. Off: live injection stops, but FastFlags are still written through JSON at launch
 Text="实时注入" => Text="Live injection"
-启动前写入 Roblox 设置；「不改」为画质 10、最高帧率 240 => Written to Roblox settings before launch. &quot;Keep&quot; sets graphics quality to 10 and maximum frame rate to 240
 按性能、外观、Roblox 文件夹和极光本身分组 => Grouped into performance, appearance, Roblox folders and Aurastrap itself
 Style="{StaticResource GroupLabel}" Text="性能" => Style="{StaticResource GroupLabel}" Text="Performance"
 Style="{StaticResource GroupLabel}" Text="外观" => Style="{StaticResource GroupLabel}" Text="Appearance"
