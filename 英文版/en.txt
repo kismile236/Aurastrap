@@ -227,7 +227,7 @@ Title="极光" => Title="Aurastrap"
             <TextBlock Text="Aurastrap" FontSize="11.5" => <TextBlock Text="Roblox launcher" FontSize="11.5"
 "多开已开启" => "Multi-instance on"
 "0 个窗口" => "0 windows"
-"菜单" => "MENU"
+Text="游戏" FontSize="11.5" => Text="GAME" FontSize="11.5"
 Content="启动" IsChecked => Content="Launch" IsChecked
 Content="账号" => Content="Accounts"
 Content="版本" => Content="Versions"
@@ -474,3 +474,52 @@ $"字符串为 {utf8.Length} 字节，超过 SSO 上限 {MaxInlineStringBytes} �
 "暂停体素光影的更新计算。能提高帧率，但场景光照会停在当前状态，移动后可能不刷新。" => "Pauses voxel lighting updates. Raises frame rate, but scene lighting stays frozen at its current state and may not refresh as you move."
 "关闭 Roblox 对 Windows 显示缩放的适配，按 100% 比例渲染。高分屏上画面可能更锐利，但界面会变小。" => "Disables Roblox's adaptation to Windows display scaling and renders at 100%. On high-DPI screens it may look sharper, but the interface gets smaller."
 "开启后，游戏中按 Alt+Enter 可切换独占全屏（Direct3D）。可能降低输入延迟，但切窗、录屏或叠加层可能受影响；遇到问题关掉即可。" => "When enabled, Alt+Enter in-game switches to exclusive fullscreen (Direct3D). It may reduce input latency, but can interfere with switching windows, screen recording, or overlays; turn it off if you have issues."
+
+[MainWindow.xaml]
+Text="客户端" => Text="CLIENT"
+勾选要一起打开的账号；不勾选就用当前登录的号 => Select the accounts you want to open together. If none are selected, the currently logged-in account is used
+Content="全选" => Content="Select all"
+选中所有账号 => Select all accounts
+选中没在运行的 => Select not running
+只选中现在没有开着窗口的账号 => Select only accounts that do not currently have a window open
+Content="取消选择" => Content="Clear selection"
+取消所有选中 => Clear all selections
+管理保存的账号。点“启动”只打开这一个号，用的是启动页里填的游戏 => Manage saved accounts. Click Launch to open only that account, using the game entered on the Launch page
+Content="启动" Click="LaunchAccount_Click" => Content="Launch" Click="LaunchAccount_Click"
+只启动这一个账号，进入启动页里填的游戏 => Launch only this account and join the game entered on the Launch page
+选择启动时使用的 Roblox 版本，也可以下载指定版本 => Choose which Roblox version to use when launching, or download a specific version
+极光和其他方式打开的 Roblox 窗口都在这里，可以切到前面或关闭 => Roblox windows opened by Aurastrap or by other means are listed here. You can bring them to the front or close them
+画质预设、常用开关和手写 FastFlag；实时注入可以单独开关 => Quality presets, common switches and custom FastFlags. Live injection can be turned on or off separately
+"实时注入开关" => "Live injection switch"
+打开：极光启动的窗口会实时写入 FastFlag。关闭：不再实时注入，启动时仍会通过 JSON 写入 => On: FastFlags are written live to windows launched by Aurastrap. Off: live injection stops, but FastFlags are still written through JSON at launch
+Text="实时注入" => Text="Live injection"
+启动前写入 Roblox 设置；「不改」为画质 10、最高帧率 240 => Written to Roblox settings before launch. &quot;Keep&quot; sets graphics quality to 10 and maximum frame rate to 240
+按性能、外观、Roblox 文件夹和极光本身分组 => Grouped into performance, appearance, Roblox folders and Aurastrap itself
+Style="{StaticResource GroupLabel}" Text="性能" => Style="{StaticResource GroupLabel}" Text="Performance"
+Style="{StaticResource GroupLabel}" Text="外观" => Style="{StaticResource GroupLabel}" Text="Appearance"
+Text="Roblox 文件夹" => Text="Roblox folders"
+阻止 Roblox 截图目录 => Block Roblox screenshots folder
+阻止 Roblox 录像目录 => Block Roblox videos folder
+打开后 Roblox 不能再往这个文件夹里存新文件，已经存好的截图和录像不会被删除，仍然可以打开。关掉开关就恢复原来的样子。 => When enabled, Roblox can no longer save new files to this folder. Existing screenshots and videos are not deleted and can still be opened. Turn off the switch to restore the previous state.
+Style="{StaticResource GroupLabel}" Text="极光" => Style="{StaticResource GroupLabel}" Text="Aurastrap"
+
+[MainWindow.xaml.cs]
+"实时注入已关闭" => "Live injection is off"
+不会实时写入开着的窗口；启动窗口时仍会通过 JSON 写入 FastFlag => FastFlags will not be written live to open windows; they are still written through JSON when a window launches
+没有阻止 => Not blocked
+已阻止写入新文件 => Writing new files is blocked
+阻止没有生效 => Blocking did not take effect
+var name = shot ? "截图目录" : "录像目录"; => var name = shot ? "screenshots folder" : "videos folder";
+$"{name}没改成：{err}" => $"Couldn't change the Roblox {name}: {err}"
+$"已阻止 Roblox {name}，已有的文件没有删除" => $"Roblox {name} blocked; existing files were not deleted"
+$"已恢复 Roblox {name}" => $"Roblox {name} restored"
+
+[TrayIcon.cs]
+"极光 Aurastrap" => "Aurastrap"
+"显示极光" => "Show Aurastrap"
+"退出" => "Exit"
+
+[Core/CaptureFolders.cs]
+是一个文件，不是文件夹，没有改动 => is a file, not a folder. No changes were made
+"权限没有生效" => "The permission change did not take effect"
+"没能恢复写入权限" => "Could not restore write permission"

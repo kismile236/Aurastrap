@@ -46,12 +46,14 @@
           </StackPanel>
         </Border>
         <StackPanel>
-          <TextBlock Text="菜单" FontSize="11.5" Foreground="{StaticResource Faint}" Margin="30,0,0,8"/>
+          <TextBlock Text="游戏" FontSize="11.5" Foreground="{StaticResource Faint}" Margin="30,0,0,6"/>
           <RadioButton x:Name="NavHome" Style="{StaticResource Nav}" Tag="&#xE768;" Content="启动" IsChecked="True" Checked="Nav_Checked"/>
           <RadioButton x:Name="NavAcc" Style="{StaticResource Nav}" Tag="&#xE716;" Content="账号" Checked="Nav_Checked"/>
+          <RadioButton x:Name="NavWin" Style="{StaticResource Nav}" Tag="&#xE78B;" Content="窗口" Checked="Nav_Checked"/>
+          <TextBlock Text="客户端" FontSize="11.5" Foreground="{StaticResource Faint}" Margin="30,14,0,6"/>
           <RadioButton x:Name="NavVer" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="版本" Checked="Nav_Checked"/>
           <RadioButton x:Name="NavFlag" Style="{StaticResource Nav}" Tag="&#xE7C1;" Content="FastFlag" Checked="Nav_Checked"/>
-          <RadioButton x:Name="NavWin" Style="{StaticResource Nav}" Tag="&#xE78B;" Content="窗口" Checked="Nav_Checked"/>
+          <TextBlock Text="极光" FontSize="11.5" Foreground="{StaticResource Faint}" Margin="30,14,0,6"/>
           <RadioButton x:Name="NavSet" Style="{StaticResource Nav}" Tag="&#xE713;" Content="设置" Checked="Nav_Checked"/>
         </StackPanel>
       </DockPanel>
@@ -65,13 +67,23 @@
           <Button x:Name="VersionPill" DockPanel.Dock="Right" Style="{StaticResource Pill}" Click="GoVersions_Click" VerticalAlignment="Center" AutomationProperties.Name="换版本">
             <StackPanel Orientation="Horizontal"><Ellipse x:Name="VersionDot" Width="7" Height="7" Fill="{StaticResource Good}" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock x:Name="VersionText" Text="Roblox"/><TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Foreground="{StaticResource Faint}" Margin="8,1,0,0"/></StackPanel>
           </Button>
-          <TextBlock Style="{StaticResource H1}" Text="启动"/>
+          <StackPanel>
+            <TextBlock Style="{StaticResource H1}" Text="启动"/>
+            <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Margin="1,2,0,0" Text="勾选要一起打开的账号；不勾选就用当前登录的号"/>
+          </StackPanel>
         </DockPanel>
-        <Grid Grid.Row="1" Margin="0,22,0,0">
+        <DockPanel Grid.Row="1" Margin="0,20,0,0">
+          <StackPanel x:Name="PickBar" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+            <Button Style="{StaticResource Quiet}" Content="全选" Click="SelectAll_Click" Padding="12,8" ToolTip="选中所有账号"/>
+            <Button Style="{StaticResource Quiet}" Content="选中没在运行的" Click="SelectIdle_Click" Padding="12,8" ToolTip="只选中现在没有开着窗口的账号"/>
+            <Button Style="{StaticResource Quiet}" Content="取消选择" Click="SelectNone_Click" Padding="12,8" ToolTip="取消所有选中"/>
+          </StackPanel>
+          <Grid>
           <TextBox x:Name="GameBox" Tag="游戏 ID、游戏链接或私服链接，不填就打开主页" Height="50" FontSize="14" Padding="44,9,12,9"/>
           <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="16" Foreground="{StaticResource Accent}" Margin="17,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False"/>
-        </Grid>
-        <Grid Grid.Row="2" Margin="0,18,0,0">
+          </Grid>
+        </DockPanel>
+        <Grid Grid.Row="2" Margin="0,16,0,0">
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0">
             <ItemsControl x:Name="HomeList">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" VerticalAlignment="Top" SizeChanged="HomeGrid_SizeChanged"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -135,7 +147,10 @@
           <Button x:Name="AddBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="AddMenu_Click" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="添加账号"/></StackPanel>
           </Button>
-          <TextBlock Style="{StaticResource H1}" Text="账号"/>
+          <StackPanel>
+            <TextBlock Style="{StaticResource H1}" Text="账号"/>
+            <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Margin="1,2,0,0" Text="管理保存的账号。点“启动”只打开这一个号，用的是启动页里填的游戏"/>
+          </StackPanel>
         </DockPanel>
         <Popup x:Name="AddMenu" StaysOpen="False" AllowsTransparency="True" Placement="Bottom" PlacementTarget="{Binding ElementName=AddBtn}" HorizontalOffset="-150" VerticalOffset="0" PopupAnimation="Fade">
           <Border x:Name="AddMenuBox" Width="264" Margin="14" Padding="6" CornerRadius="16" Background="{StaticResource Card2}" BorderBrush="#2E3950" BorderThickness="1" TextElement.Foreground="{StaticResource Ink}" TextElement.FontFamily="{StaticResource Ui}" TextElement.FontSize="13.5">
@@ -156,6 +171,7 @@
                   <DockPanel>
                     <Border Width="50" Height="50" CornerRadius="15" Background="{Binding Color}"><Grid><TextBlock Text="{Binding Initial}" FontSize="20" FontWeight="Bold" Foreground="#0B0F18" HorizontalAlignment="Center" VerticalAlignment="Center"/><Border CornerRadius="15" Background="{Binding Face}"/></Grid></Border>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Button Content="启动" Click="LaunchAccount_Click" Padding="18,7" Margin="0,0,6,0" ToolTip="只启动这一个账号，进入启动页里填的游戏"/>
                       <Button Style="{StaticResource Quiet}" Content="改备注" Click="EditNote_Click"/>
                       <Button Style="{StaticResource Quiet}" Content="删除" Click="DeleteAccount_Click"/>
                     </StackPanel>
@@ -184,7 +200,10 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
         <DockPanel>
           <Button x:Name="LatestBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="下载最新版" Click="DownloadLatest_Click" VerticalAlignment="Center"/>
-          <TextBlock Style="{StaticResource H1}" Text="版本"/>
+          <StackPanel>
+            <TextBlock Style="{StaticResource H1}" Text="版本"/>
+            <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Margin="1,2,0,0" Text="选择启动时使用的 Roblox 版本，也可以下载指定版本"/>
+          </StackPanel>
         </DockPanel>
         <Border Grid.Row="1" Style="{StaticResource Panel}" Margin="0,24,0,16">
           <StackPanel>
@@ -236,7 +255,10 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
         <DockPanel>
           <Button x:Name="KillAllBtn" DockPanel.Dock="Right" Content="全部关闭" Click="KillAll_Click" VerticalAlignment="Center"/>
-          <TextBlock Style="{StaticResource H1}" Text="窗口"/>
+          <StackPanel>
+            <TextBlock Style="{StaticResource H1}" Text="窗口"/>
+            <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Margin="1,2,0,0" Text="极光和其他方式打开的 Roblox 窗口都在这里，可以切到前面或关闭"/>
+          </StackPanel>
         </DockPanel>
         <ScrollViewer Grid.Row="1" Margin="0,24,0,0" VerticalScrollBarVisibility="Auto">
           <ItemsControl x:Name="WinList">
@@ -267,7 +289,10 @@
         <DockPanel Margin="0,0,0,24">
           <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="保存" Padding="30,9" Click="SaveFlags_Click" VerticalAlignment="Center"/>
           <Button DockPanel.Dock="Right" Content="从文件导入" Click="ImportFlags_Click" VerticalAlignment="Center" Margin="0,0,10,0"/>
-          <TextBlock Style="{StaticResource H1}" Text="FastFlag"/>
+          <StackPanel>
+            <TextBlock Style="{StaticResource H1}" Text="FastFlag"/>
+            <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Margin="1,2,0,0" Text="画质预设、常用开关和手写 FastFlag；实时注入可以单独开关"/>
+          </StackPanel>
         </DockPanel>
         <ScrollViewer x:Name="FlagScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,-17,0">
           <StackPanel Margin="0,0,17,0">
@@ -287,6 +312,8 @@
                 <UniformGrid x:Name="PresetCards" Columns="3" Margin="0,12,-10,0"/>
                 <Border x:Name="FFlagStatusBar" Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,12,0,0">
                   <DockPanel>
+                    <CheckBox x:Name="LiveInjectSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="LiveInject_Click" VerticalAlignment="Center" Margin="14,0,0,0" AutomationProperties.Name="实时注入开关" ToolTip="打开：极光启动的窗口会实时写入 FastFlag。关闭：不再实时注入，启动时仍会通过 JSON 写入"/>
+                    <TextBlock DockPanel.Dock="Right" Text="实时注入" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="12.5"/>
                     <Button x:Name="FFlagRescanBtn" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="重新注入" Padding="10,4" Margin="10,0,0,0" VerticalAlignment="Center" Click="ReapplyFlags_Click" ToolTip="重新读取当前 FastFlag 并写入已接管的窗口；新窗口会自动发现并注入"/>
                     <Grid Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,8,0"><Ellipse x:Name="FFlagDot" Width="7" Height="7" Fill="{StaticResource Faint}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
                     <StackPanel VerticalAlignment="Center">
@@ -295,6 +322,19 @@
                     </StackPanel>
                   </DockPanel>
                 </Border>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,14" Padding="20,15">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Border Style="{StaticResource IconTile}" Width="34" Height="34" CornerRadius="10" Margin="0,0,11,0"><TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource H2}" Text="画质和帧率"/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" Text="启动前写入 Roblox 设置；「不改」为画质 10、最高帧率 240"/>
+                  </StackPanel>
+                </StackPanel>
+                <DockPanel Margin="0,12,0,0"><Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="QualitySeg" Orientation="Horizontal"/></Border><TextBlock Text="图像画质" VerticalAlignment="Center"/></DockPanel>
+                <DockPanel Margin="0,10,0,0"><Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="FpsSeg" Orientation="Horizontal"/></Border><TextBlock Text="最高帧率" VerticalAlignment="Center"/></DockPanel>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource Panel}" Margin="0,0,0,14">
@@ -311,14 +351,10 @@
       <!-- 设置 -->
       <ScrollViewer x:Name="PageSet" Margin="0,46,0,0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="40,2,40,30">
-          <TextBlock Style="{StaticResource H1}" Text="设置" Margin="0,0,0,24"/>
-          <Border Style="{StaticResource Panel}" Margin="0,0,0,14">
-            <StackPanel>
-              <DockPanel><Border Style="{StaticResource IconTile}" DockPanel.Dock="Left"><TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border><TextBlock Style="{StaticResource H2}" Text="画质和帧率" VerticalAlignment="Center"/></DockPanel>
-              <DockPanel Margin="0,16,0,0"><Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="QualitySeg" Orientation="Horizontal"/></Border><TextBlock Text="图像画质" VerticalAlignment="Center"/></DockPanel>
-              <DockPanel Margin="0,10,0,0"><Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="FpsSeg" Orientation="Horizontal"/></Border><TextBlock Text="最高帧率" VerticalAlignment="Center"/></DockPanel>
-            </StackPanel>
-          </Border>
+          <TextBlock Style="{StaticResource H1}" Text="设置"/>
+          <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Margin="1,2,0,22" Text="按性能、外观、Roblox 文件夹和极光本身分组"/>
+
+          <TextBlock Style="{StaticResource GroupLabel}" Text="性能"/>
           <Border Style="{StaticResource Panel}" Margin="0,0,0,14">
             <StackPanel>
               <DockPanel><CheckBox x:Name="CleanSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Clean_Click" VerticalAlignment="Center" AutomationProperties.Name="自动清理内存"/><Border Style="{StaticResource IconTile}" DockPanel.Dock="Left"><TextBlock Text="&#xE950;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border><TextBlock Style="{StaticResource H2}" Text="自动清理内存" VerticalAlignment="Center"/></DockPanel>
@@ -326,6 +362,7 @@
               <DockPanel Margin="0,10,0,0"><Button x:Name="CleanBtn" DockPanel.Dock="Right" Content="立即清理" Click="CleanNow_Click"/><TextBlock x:Name="MemText" VerticalAlignment="Center"/></DockPanel>
             </StackPanel>
           </Border>
+          <TextBlock Style="{StaticResource GroupLabel}" Text="外观"/>
           <Border Style="{StaticResource Panel}" Margin="0,0,0,14">
             <StackPanel>
               <DockPanel><Button x:Name="FontAgain" DockPanel.Dock="Right" Content="换一个字体" Click="PickFont_Click" VerticalAlignment="Center"/><Border Style="{StaticResource IconTile}" DockPanel.Dock="Left"><TextBlock Text="&#xE8D2;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border><TextBlock Style="{StaticResource H2}" Text="游戏字体" VerticalAlignment="Center"/></DockPanel>
@@ -354,6 +391,31 @@
               </DockPanel>
             </StackPanel>
           </Border>
+          <TextBlock Style="{StaticResource GroupLabel}" Text="Roblox 文件夹"/>
+          <Border Style="{StaticResource Panel}" Margin="0,0,0,14">
+            <StackPanel>
+              <DockPanel>
+                <CheckBox x:Name="BlockShotSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="BlockShot_Click" VerticalAlignment="Center" AutomationProperties.Name="阻止 Roblox 截图目录"/>
+                <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left"><TextBlock Text="&#xE722;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Style="{StaticResource H2}" Text="阻止 Roblox 截图目录"/>
+                  <TextBlock x:Name="BlockShotText" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Height="1" Background="{StaticResource Line}" Margin="0,16"/>
+              <DockPanel>
+                <CheckBox x:Name="BlockVideoSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="BlockVideo_Click" VerticalAlignment="Center" AutomationProperties.Name="阻止 Roblox 录像目录"/>
+                <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left"><TextBlock Text="&#xE714;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Style="{StaticResource H2}" Text="阻止 Roblox 录像目录"/>
+                  <TextBlock x:Name="BlockVideoText" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+              </DockPanel>
+              <TextBlock Style="{StaticResource Muted}" FontSize="12" Margin="51,14,0,0" Text="打开后 Roblox 不能再往这个文件夹里存新文件，已经存好的截图和录像不会被删除，仍然可以打开。关掉开关就恢复原来的样子。"/>
+            </StackPanel>
+          </Border>
+
+          <TextBlock Style="{StaticResource GroupLabel}" Text="极光"/>
           <Border Style="{StaticResource Panel}">
             <StackPanel>
               <DockPanel><CheckBox x:Name="UpdateSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="AutoUpdate_Click" VerticalAlignment="Center" AutomationProperties.Name="自动更新"/><Button x:Name="CheckBtn" DockPanel.Dock="Right" Content="检查更新" Click="CheckUpdate_Click" VerticalAlignment="Center" Margin="0,0,16,0"/><Border Style="{StaticResource IconTile}" DockPanel.Dock="Left"><TextBlock Text="&#xE895;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/></Border><TextBlock Style="{StaticResource H2}" Text="自动更新" VerticalAlignment="Center"/></DockPanel>

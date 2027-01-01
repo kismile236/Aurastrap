@@ -324,16 +324,85 @@ var gf = Path.Combine(Paths.RobloxRoot, "GlobalBasicSettings_13.xml"); var gs = 
 string Gx(int f, int q, string nl = "\r\n") => $"<roblox>{nl}\t<int name=\"FramerateCap\">{f}</int>{nl}\t<int name=\"GraphicsQualityLevel\">0</int>{nl}\t<string name=\"x\">中文 é</string>{nl}\t<token name=\"SavedQualityLevel\">{q}</token>{nl}</roblox>";
 File.WriteAllText(gf, Gx(9999, 0)); File.WriteAllText(gs, Gx(-1, 0)); File.WriteAllText(Path.Combine(Paths.RobloxRoot, "GlobalBasicSettings_9.xml"), Gx(1, 1)); File.SetAttributes(gf, FileAttributes.ReadOnly);
 Ok(GameSettings.FindFile() == gf, "用编号最大的，不用 Studio 的");
-var gt = File.GetLastWriteTimeUtc(gf); Ok(GameSettings.Apply(-1, -1) == null && File.ReadAllText(gf) == Gx(9999, 0) && File.GetLastWriteTimeUtc(gf) == gt, "选不改就不碰文件");
+Ok(GameSettings.Apply(-1, -1) == null && File.ReadAllText(gf) == Gx(240, 10), "选不改就写入画质 10 和 240 帧");
+Ok(File.GetAttributes(gf).HasFlag(FileAttributes.ReadOnly) && File.ReadAllText(Path.Combine(Paths.Root, "GlobalBasicSettings_13.xml.bak")) == Gx(9999, 0), "默认值写入后仍只读，原文件已备份");
+var gt = File.GetLastWriteTimeUtc(gf); Ok(GameSettings.Apply(-1, -1) == null && File.ReadAllText(gf) == Gx(240, 10) && File.GetLastWriteTimeUtc(gf) == gt, "已经是默认值就不重复写文件");
 Ok(GameSettings.Apply(3, 30) == null && File.ReadAllText(gf) == Gx(30, 3), "只改这两项，别的原样");
 Ok(File.GetAttributes(gf).HasFlag(FileAttributes.ReadOnly) && File.ReadAllText(gs) == Gx(-1, 0), "只读还是只读，Studio 的没动");
-Ok(GameSettings.Apply(0, -1) == null && File.ReadAllText(gf) == Gx(30, 0) && GameSettings.Apply(-1, 144) == null && File.ReadAllText(gf) == Gx(144, 0) && GameSettings.Apply(10, 240) == null && File.ReadAllText(gf) == Gx(240, 10), "可以单独改，也能改回自动");
+Ok(GameSettings.Apply(0, -1) == null && File.ReadAllText(gf) == Gx(240, 0) && GameSettings.Apply(-1, 144) == null && File.ReadAllText(gf) == Gx(144, 10) && GameSettings.Apply(10, 240) == null && File.ReadAllText(gf) == Gx(240, 10), "可以单独选不改，也能改回自动");
 Ok(GameSettings.Apply(11, 7) == null && File.ReadAllText(gf) == Gx(240, 10), "不认识的数值不写");
 Ok(File.ReadAllText(Path.Combine(Paths.Root, "GlobalBasicSettings_13.xml.bak")) == Gx(9999, 0), "第一次改之前留备份");
 using (var gl = new FileStream(gf, FileMode.Open, FileAccess.Read, FileShare.Read)) Ok(GameSettings.Apply(1, 60) != null, "文件被占用时不报错退出"); Ok(File.ReadAllText(gf) == Gx(240, 10) && File.GetAttributes(gf).HasFlag(FileAttributes.ReadOnly) && !File.Exists(gf + ".aurora.tmp"), "写不进去时原文件完好");
 File.SetAttributes(gf, FileAttributes.Normal); Ok(GameSettings.Apply(2, 60) == null && !File.GetAttributes(gf).HasFlag(FileAttributes.ReadOnly), "原来能写的不变成只读");
+File.WriteAllText(gf, Gx(60, 3));
+Ok(GameSettings.Apply(-1, -1) == null && File.ReadAllText(gf) == Gx(240, 10), "两项不改分别写入画质 10 和 240 帧");
+File.WriteAllText(gf, Gx(120, 3));
+Ok(GameSettings.Apply(-1, 120) == null && File.ReadAllText(gf) == Gx(120, 10), "只有画质选不改，帧率保持所选值");
+Ok(GameSettings.Apply(-1, 144) == null && File.ReadAllText(gf) == Gx(144, 10), "画质不改为 10，帧率 144");
+File.WriteAllText(gf, Gx(60, 5));
+Ok(GameSettings.Apply(5, -1) == null && File.ReadAllText(gf) == Gx(240, 5), "只有帧率选不改，画质保持所选值");
+Ok(Enumerable.Range(0, 11).All(v => { File.WriteAllText(gf, Gx(60, 10)); return GameSettings.Apply(v, -1) == null && File.ReadAllText(gf) == Gx(240, v); }), "自动和 1~10 画质都保留明确选择");
+Ok(new[] {30, 60, 120, 144, 240, 999}.All(v => { File.WriteAllText(gf, Gx(9999, 0)); return GameSettings.Apply(-1, v) == null && File.ReadAllText(gf) == Gx(v, 10); }), "所有明确选择的帧率都保留");
+foreach (var oldJson in new[] {"{}", "{\"Quality\":-1,\"Fps\":-1}", "{\"Quality\":0,\"Fps\":-1}", "{\"Quality\":-1,\"Fps\":60}"})
+{
+    File.WriteAllText(Paths.SettingsFile, oldJson);
+    var oldSettings = Settings.Load(); File.WriteAllText(gf, Gx(30, 2));
+    var wantQ = oldJson.Contains("\"Quality\":0") ? 0 : 10;
+    var wantF = oldJson.Contains("\"Fps\":60") ? 60 : 240;
+    Ok(GameSettings.Apply(oldSettings.Quality, oldSettings.Fps) == null && File.ReadAllText(gf) == Gx(wantF, wantQ), "旧设置按新默认值写入：" + oldJson);
+}
+File.Delete(Paths.SettingsFile);
+File.WriteAllText(gf, Gx(240, 10));
 File.WriteAllText(gf, "<roblox/>"); Ok(GameSettings.Apply(1, 60) != null && File.ReadAllText(gf) == "<roblox/>", "格式不认识就不动");
 Ok(System.Text.Json.JsonSerializer.Deserialize<Settings>("{}") is { Quality: -1, Fps: -1 }, "旧设置默认不改");
+File.WriteAllText(gf, "<roblox/>"); Ok(GameSettings.Apply(-1, -1) != null && File.ReadAllText(gf) == "<roblox/>", "选不改时格式不认识也不动");
+Ok(System.Text.Json.JsonSerializer.Deserialize<Settings>("{}") is { LiveInject: true } && new Settings().LiveInject, "旧设置和默认都开着实时注入");
+{ var li = new Settings { LiveInject = false }; li.Save(); Ok(!Settings.Load().LiveInject, "关掉实时注入后重启还是关着"); li.LiveInject = true; li.Save(); Ok(Settings.Load().LiveInject, "重新打开实时注入会保存"); }
+
+// ---- 阻止 Roblox 截图 / 录像目录（测试目录在 PODSTRAP_HOME 下，不碰真实的图片和视频文件夹）----
+{
+    Ok(CaptureFolders.Screenshots.StartsWith(Paths.Root) && CaptureFolders.Videos.StartsWith(Paths.Root), "测试时截图和录像目录在测试目录里");
+    Ok(System.Text.Json.JsonSerializer.Deserialize<Settings>("{}") is { BlockScreenshots: false, BlockVideos: false }, "旧设置默认不阻止截图和录像目录");
+    foreach (var k in new[] { CaptureFolders.Kind.Screenshots, CaptureFolders.Kind.Videos })
+    {
+        var dir = CaptureFolders.PathOf(k);
+        Directory.CreateDirectory(dir);
+        var oldFile = Path.Combine(dir, "old.bin");
+        File.WriteAllText(oldFile, "keep me");
+        bool created = false;
+        Ok(CaptureFolders.Apply(k, true, ref created) == null && CaptureFolders.IsBlocked(k) && !created, "打开阻止：" + k);
+        var denied = false;
+        try { File.WriteAllText(Path.Combine(dir, "new.bin"), "x"); } catch (UnauthorizedAccessException) { denied = true; }
+        Ok(denied && !File.Exists(Path.Combine(dir, "new.bin")), "阻止后不能写入新文件：" + k);
+        Ok(File.ReadAllText(oldFile) == "keep me", "阻止后已有文件还在，也能读取：" + k);
+        Ok(CaptureFolders.Apply(k, true, ref created) == null && CaptureFolders.IsBlocked(k), "重复打开阻止不出错：" + k);
+        Ok(CaptureFolders.Apply(k, false, ref created) == null && !CaptureFolders.IsBlocked(k), "关闭阻止：" + k);
+        File.WriteAllText(Path.Combine(dir, "new.bin"), "x");
+        Ok(File.Exists(Path.Combine(dir, "new.bin")) && File.ReadAllText(oldFile) == "keep me", "关闭后又能写入，已有文件仍在：" + k);
+        // 目录被删掉重建后，开关开着就重新阻止
+        Directory.Delete(dir, true);
+        Directory.CreateDirectory(dir);
+        var capSt = new Settings();
+        if (k == CaptureFolders.Kind.Screenshots) capSt.BlockScreenshots = true; else capSt.BlockVideos = true;
+        CaptureFolders.Ensure(capSt);
+        Ok(CaptureFolders.IsBlocked(k), "目录重建后会重新阻止：" + k);
+        if (k == CaptureFolders.Kind.Screenshots) capSt.BlockScreenshots = false; else capSt.BlockVideos = false;
+        CaptureFolders.Ensure(capSt);
+        Ok(!CaptureFolders.IsBlocked(k), "开关关着时会去掉残留的阻止：" + k);
+    }
+    // 原来没有目录：打开时建一个，关闭时如果还是空的就删掉
+    {
+        var dir = CaptureFolders.Videos;
+        if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        bool created = false;
+        Ok(CaptureFolders.Apply(CaptureFolders.Kind.Videos, true, ref created) == null && created && CaptureFolders.IsBlocked(CaptureFolders.Kind.Videos), "目录不存在时打开阻止会建目录并阻止");
+        Ok(CaptureFolders.Apply(CaptureFolders.Kind.Videos, false, ref created) == null && !created && !Directory.Exists(dir), "关闭后删掉我们建的空目录");
+    }
+    var bs = new Settings { BlockScreenshots = true, BlockVideos = true }; bs.Save();
+    Ok(Settings.Load() is { BlockScreenshots: true, BlockVideos: true }, "阻止开关会保存");
+    bs.BlockScreenshots = bs.BlockVideos = false; bs.Save();
+}
+
 
 // ---- 鼠标指针 ----
 Exception? ce = null; var ct1 = new Thread(() => { try { CursorTests(); } catch (Exception e) { ce = e; } }); ct1.SetApartmentState(ApartmentState.STA); ct1.Start(); ct1.Join(); Ok(ce == null, "指针测试出错：" + ce);

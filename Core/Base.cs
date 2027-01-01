@@ -68,7 +68,7 @@ public class Settings
     /// <summary>见过的版本编号。Roblox 不再公开旧编号，所以极光自己记下来，方便以后降级。</summary>
     public List<KnownVersion> Known { get; set; } = new();
 
-    /// <summary>启动前写进 Roblox 的画质（0 自动，1~10 手动）和最高帧率；-1 = 不改。</summary>
+    /// <summary>启动前写进 Roblox 的画质（0 自动，1~10 手动）和最高帧率；-1 = 不改（画质 10，最高帧率 240）。</summary>
     public int Quality { get; set; } = GameSettings.Keep;
     public int Fps { get; set; } = GameSettings.Keep;
     /// <summary>字体：空 = 原来的，否则是 FontChoice.Key。FontCustom 记住导入过的那个，换成别的以后还能换回来。</summary>
@@ -80,6 +80,16 @@ public class Settings
     public int CursorPercent { get; set; } = 100;
     /// <summary>自己选的图：点击位置在正中间，还是在最上面的尖。</summary>
     public bool CursorCenter { get; set; }
+    /// <summary>窗口启动后实时写入 FastFlag。关掉后只在启动时写 JSON，不再实时注入。</summary>
+    public bool LiveInject { get; set; } = true;
+    /// <summary>阻止 Roblox 往截图目录（图片\Roblox）写新文件。不删除已有截图，关掉就恢复。</summary>
+    public bool BlockScreenshots { get; set; }
+    /// <summary>阻止 Roblox 往录像目录（视频\Roblox）写新文件。不删除已有录像，关掉就恢复。</summary>
+    public bool BlockVideos { get; set; }
+    /// <summary>截图目录原来不存在，是打开阻止时建的。</summary>
+    public bool BlockScreenshotsCreated { get; set; }
+    /// <summary>录像目录原来不存在，是打开阻止时建的。</summary>
+    public bool BlockVideosCreated { get; set; }
     public static Settings Load()
     {
         try { if (File.Exists(Paths.SettingsFile)) return JsonSerializer.Deserialize<Settings>(File.ReadAllBytes(Paths.SettingsFile)) ?? new(); } catch { }

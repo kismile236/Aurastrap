@@ -9,9 +9,11 @@ namespace Podstrap.Core;
 /// </summary>
 public static class GameSettings
 {
-    public const int Keep = -1; // 不改，用游戏里现在的设置
-    /// <summary>游戏菜单里有 60~240；30 菜单里没有，但文件里可以写。</summary>
-    public static readonly int[] FpsChoices = { 30, 60, 120, 144, 240 };
+    public const int Keep = -1; // 不改：画质 10，最高帧率 240
+    public const int DefaultQuality = 10;
+    public const int DefaultFps = 240;
+    /// <summary>游戏菜单里有 60~240；30 和 999 菜单里没有，但文件里可以写。</summary>
+    public static readonly int[] FpsChoices = { 30, 60, 120, 144, 240, 999 };
     static readonly object gate = new();
 
     /// <summary>文件名里的数字以后可能会变，用最大的那个；不碰 Studio 的。</summary>
@@ -22,6 +24,8 @@ public static class GameSettings
     /// <summary>写入画质和帧率。成功返回 null，不成功返回给用户看的原因。</summary>
     public static string? Apply(int quality, int fps)
     {
+        if (quality == Keep) quality = DefaultQuality;
+        if (fps == Keep) fps = DefaultFps;
         var want = new List<(string name, int value)>();
         if (quality is >= 0 and <= 10) want.Add(("SavedQualityLevel", quality));
         if (FpsChoices.Contains(fps)) want.Add(("FramerateCap", fps));

@@ -36,10 +36,15 @@ public partial class MainWindow : Window
         FlagsBox.Text = Launcher.ReadFlags();
         UpdateFFlagState();
         RejoinSwitch.IsChecked = settings.AutoRejoin;
+        LiveInjectSwitch.IsChecked = settings.LiveInject;
+        UpdateFFlagState();
         PageSet.IsVisibleChanged += (_, _) => ShowMemory();
         CleanSwitch.IsChecked = settings.AutoClean;
         Segments(CleanSeg, [60, 70, 80, 90], settings.CleanPercent, n => $"{n}%", n => settings.CleanPercent = n);
         ProtoSwitch.IsChecked = settings.Protocol;
+        BlockShotSwitch.IsChecked = settings.BlockScreenshots;
+        BlockVideoSwitch.IsChecked = settings.BlockVideos;
+        ShowCaptureFolders();
         UpdateSwitch.IsChecked = settings.AutoUpdate;
         Segments(QualitySeg, Enumerable.Range(-1, 12), settings.Quality, n => n < 0 ? "不改" : n == 0 ? "自动" : $"{n}", n => settings.Quality = n, new Thickness(12, 7, 12, 7));
         Segments(FpsSeg, GameSettings.FpsChoices.Prepend(GameSettings.Keep), settings.Fps, n => n < 0 ? "不改" : $"{n}", n => settings.Fps = n);
@@ -52,12 +57,14 @@ public partial class MainWindow : Window
         ShowEmpty();
         LoadVersions();
         UpdateSummary();
-        timer.Tick += async (_, _) => { await RefreshAsync(); CleanTick(); await CheckDrops(); };
+        timer.Tick += async (_, _) => { await RefreshAsync(); CleanTick(); await CheckDrops(); KeepCaptureFolders(); };
         Loaded += async (_, _) =>
         {
             MultiLock.Acquire();
             windows = await Task.Run(RobloxProcesses.List);
             try { LoginFile.Recover(windows.Count > 0); } catch (Exception e) { Toast("没能还原上次的登录：" + e.Message, true); }
+            try { await Task.Run(() => CaptureFolders.Ensure(settings)); settings.Save(); } catch { }
+            ShowCaptureFolders();
             await RefreshAsync();
             timer.Start();
             _ = CheckAccounts(accounts.ToList());
@@ -312,13 +319,17 @@ public partial class MainWindow : Window
     void UpdateSummary()
     {
         var n = accounts.Count(a => a.Selected);
+        PickBar.Visibility = accounts.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         LaunchFaces.ItemsSource = accounts.Where(a => a.Selected).Take(4).ToList();
         LaunchFaces.Margin = new Thickness(0, 0, n == 0 ? 0 : 24, 0);
         LaunchSummary.Text = n == 0 ? "打开 1 个窗口，用当前登录的号" : $"打开 {n} 个窗口";
     }
 
     // ================= 启动 =================
-    async void Launch_Click(object s, RoutedEventArgs e)
+    async void Launch_Click(object s, RoutedEventArgs e) => await LaunchSelection(accounts.Where(a => a.Selected).ToList());
+
+    /// <summary>读启动页里填的游戏，然后打开这些账号。账号页的“启动”也走这里。</summary>
+    async Task LaunchSelection(List<AccVm> sel)
     {
         if (busy) return;
         GameTarget? game = null;
@@ -326,8 +337,16 @@ public partial class MainWindow : Window
         { Toast("没认出这个游戏。请填数字 ID，或粘贴游戏链接、私服链接。", true); return; }
         settings.LastGame = GameBox.Text.Trim();
         settings.Save();
-        await Run(() => LaunchAll(accounts.Where(a => a.Selected).ToList(), game));
+        await Run(() => LaunchAll(sel, game));
     }
+
+    void SelectAll_Click(object s, RoutedEventArgs e) { foreach (var a in accounts) a.Selected = true; }
+    void SelectNone_Click(object s, RoutedEventArgs e) { foreach (var a in accounts) a.Selected = false; }
+    /// <summary>只选中现在没有窗口的账号，已经开着的号不会被重复启动。</summary>
+    void SelectIdle_Click(object s, RoutedEventArgs e) { foreach (var a in accounts) a.Selected = !a.Running; }
+
+    /// <summary>账号页：只启动这一个账号，不改启动页上的勾选。</summary>
+    async void LaunchAccount_Click(object s, RoutedEventArgs e) => await LaunchSelection([Vm<AccVm>(s)]);
 
     /// <summary>统一处理“忙碌中”状态和错误提示。</summary>
     async Task Run(Func<Task> work)
@@ -531,8 +550,24 @@ public partial class MainWindow : Window
     {
         var (pid, at) = await start();
         owners[pid] = new Owned { Start = at, Acc = acc, Game = game, Log = new GameLog(Launcher.SlotOf(pid), at), Rejoins = rejoins, Fails = fails };
-        fflags.Watch(pid, at);
+        if (settings.LiveInject) fflags.Watch(pid, at);
         return pid;
+    }
+    /// <summary>实时注入开关：关掉就停止已接管窗口的实时注入，打开就重新接管极光启动的、还开着的窗口。</summary>
+    void LiveInject_Click(object s, RoutedEventArgs e)
+    {
+        settings.LiveInject = LiveInjectSwitch.IsChecked == true;
+        settings.Save();
+        if (!settings.LiveInject)
+        {
+            foreach (var pid in fflags.Snapshots.Select(x => x.Pid).ToList()) fflags.Forget(pid);
+        }
+        else
+        {
+            foreach (var (pid, o) in owners)
+                if (windows.Any(w => w.Pid == pid && w.Start == o.Start)) fflags.Watch(pid, o.Start);
+        }
+        UpdateFFlagState();
     }
     void Rejoin_Click(object s, RoutedEventArgs e)
     {
@@ -1042,6 +1077,15 @@ public partial class MainWindow : Window
         var stopped = snaps.Count(x => x.Phase == FFlagLivePhase.Stopped);
         string state, detail;
         Brush dot = Pal.Dim;
+        if (!settings.LiveInject)
+        {
+            FFlagDot.Fill = Pal.Dim;
+            FFlagState.Text = "实时注入已关闭";
+            FFlagDetail.Text = "不会实时写入开着的窗口；启动窗口时仍会通过 JSON 写入 FastFlag";
+            FFlagRescanBtn.IsEnabled = false;
+            FFlagStatusBar.ToolTip = null;
+            return;
+        }
         var applied = active.Sum(x => x.Applied);
         var total = active.Sum(x => x.Total);
         var discovered = active.Sum(x => x.DiscoveredFlags);
@@ -1129,6 +1173,48 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { Toast(ex.Message, true); }
     }
+    // ================= 阻止 Roblox 截图 / 录像目录 =================
+    int captureTick;
+    /// <summary>开关开着时，每隔约 10 秒确认一次阻止还在（Roblox 或别的程序可能删掉目录再重建）。</summary>
+    void KeepCaptureFolders()
+    {
+        if (!settings.BlockScreenshots && !settings.BlockVideos) return;
+        if (++captureTick % 5 != 0) return;
+        try { CaptureFolders.Ensure(settings); } catch { }
+        ShowCaptureFolders();
+    }
+    void ShowCaptureFolders()
+    {
+        BlockShotText.Text = CaptureText(CaptureFolders.Kind.Screenshots, settings.BlockScreenshots);
+        BlockVideoText.Text = CaptureText(CaptureFolders.Kind.Videos, settings.BlockVideos);
+    }
+    static string CaptureText(CaptureFolders.Kind k, bool on)
+    {
+        var dir = CaptureFolders.PathOf(k);
+        if (!on) return dir + "\n没有阻止";
+        return dir + (CaptureFolders.IsBlocked(k) ? "\n已阻止写入新文件" : "\n阻止没有生效");
+    }
+    void BlockShot_Click(object s, RoutedEventArgs e) => SetCaptureBlock(CaptureFolders.Kind.Screenshots, BlockShotSwitch.IsChecked == true);
+    void BlockVideo_Click(object s, RoutedEventArgs e) => SetCaptureBlock(CaptureFolders.Kind.Videos, BlockVideoSwitch.IsChecked == true);
+    void SetCaptureBlock(CaptureFolders.Kind k, bool on)
+    {
+        var shot = k == CaptureFolders.Kind.Screenshots;
+        string? err;
+        if (shot) { var created = settings.BlockScreenshotsCreated; err = CaptureFolders.Apply(k, on, ref created); settings.BlockScreenshotsCreated = created; }
+        else { var created = settings.BlockVideosCreated; err = CaptureFolders.Apply(k, on, ref created); settings.BlockVideosCreated = created; }
+        var done = err == null;
+        if (shot) settings.BlockScreenshots = done ? on : !on; else settings.BlockVideos = done ? on : !on;
+        if (!done)
+        {
+            if (shot) BlockShotSwitch.IsChecked = !on; else BlockVideoSwitch.IsChecked = !on;
+        }
+        settings.Save();
+        ShowCaptureFolders();
+        var name = shot ? "截图目录" : "录像目录";
+        if (!done) Toast($"{name}没改成：{err}", true);
+        else Toast(on ? $"已阻止 Roblox {name}，已有的文件没有删除" : $"已恢复 Roblox {name}");
+    }
+
     void OpenFolder_Click(object s, RoutedEventArgs e) { Directory.CreateDirectory(Paths.Root); Process.Start("explorer.exe", $"\"{Paths.Root}\""); }
 
     // ================= 通用 =================
@@ -1143,9 +1229,54 @@ public partial class MainWindow : Window
     void GoAccounts_Click(object s, RoutedEventArgs e) => NavAcc.IsChecked = true;
     void GoVersions_Click(object s, RoutedEventArgs e) => NavVer.IsChecked = true;
     void Min_Click(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    // ================= 缩小到系统托盘 =================
+    TrayIcon? tray;
+    bool inTray;
+    WindowState stateBeforeTray = WindowState.Normal;
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState == WindowState.Minimized) HideToTray();
+        else if (!inTray) stateBeforeTray = WindowState;
+    }
+    /// <summary>缩小后从任务栏隐藏，只在托盘留一个图标。</summary>
+    void HideToTray()
+    {
+        if (inTray) return;
+        inTray = true;
+        tray ??= new TrayIcon(this, RestoreFromTray, ExitFromTray);
+        ShowInTaskbar = false;
+        Hide();
+        tray.Visible = true;
+    }
+    void RestoreFromTray()
+    {
+        if (inTray)
+        {
+            inTray = false;
+            if (tray != null) tray.Visible = false;
+            ShowInTaskbar = true;
+            Show();
+            WindowState = stateBeforeTray == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal;
+        }
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Show();
+        Activate();
+    }
+    /// <summary>托盘里退出：先把窗口显示出来，再用和关闭按钮相同的关闭流程（开着 Roblox 窗口时会确认）。</summary>
+    void ExitFromTray()
+    {
+        RestoreFromTray();
+        Close();
+    }
     void Max_Click(object s, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     void CloseBtn_Click(object s, RoutedEventArgs e) => Close();
-    public void BringUp() { if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Show(); Activate(); }
+    public void BringUp()
+    {
+        if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(BringUp); return; }
+        RestoreFromTray();
+    }
 
     bool sure;
     protected override async void OnClosing(System.ComponentModel.CancelEventArgs e)
@@ -1164,6 +1295,8 @@ public partial class MainWindow : Window
         MultiLock.Release();
         cleaner?.Dispose();
         fflags.Dispose();
+        tray?.Dispose();
+        tray = null;
     }
 
     CancellationTokenSource? toastTimer;
@@ -1248,6 +1381,9 @@ public partial class MainWindow : Window
         WinList.ItemsSource = new[] { new WinVm(new(1234, "", "", true, DateTime.Now, 900L << 20), "demo_one", accounts[0], 2), new WinVm(new(2345, "", "", false, DateTime.Now, 120L << 20), "Roblox") };
         await Shot("4-windows");
         NavFlag.IsChecked = true; PickFlag(FlagOptions.All[2], 1); PickFlag(FlagOptions.All[3], 1); PickFlag(FlagOptions.All[5], 1); await Shot("4b-flags"); FlagScroll.ScrollToEnd(); await Shot("4c-flags-end");
+        FlagScroll.ScrollToHome(); Height = 940; await Shot("4d-flags-quality");
+        Width = 900; Height = 840; await Shot("4e-flags-small");
+        Width = 1080; Height = 720;
         NavSet.IsChecked = true; await Shot("5-settings");
         PageSet.ScrollToVerticalOffset(330); await Shot("5b-cursor"); PageSet.ScrollToEnd(); ShowVersion("9.9.9"); await Shot("5g-end"); ShowVersion(null); PageSet.ScrollToVerticalOffset(330);
         PickFont("simkai.ttf"); await Shot("5e-font");
