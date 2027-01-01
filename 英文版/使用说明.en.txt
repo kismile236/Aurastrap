@@ -23,4 +23,4 @@ Notes
 - Don't use "Log Out" or "Switch Accounts" in Roblox for saved accounts, or you'll have to add them again.
 - The English and Chinese versions share the same accounts and settings. Only one of them can run at a time.
 - Your password is only typed into the Roblox website. Aurastrap doesn't save it.
-- Auto-rejoin only works while Aurastrap is open. It doesn't rejoin if you leave the game, close the window, or the account joins from another device. It also doesn't cover crashed windows.
+- Auto-rejoin only works while Aurastrap is open. It doesn't rejoin if you leave the game, close the window, or the account joins from another device. If a window crashes, it rejoins the same way as a disconnect, unless the log shows that you left or closed the window.

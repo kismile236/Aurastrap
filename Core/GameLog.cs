@@ -30,6 +30,8 @@ public class GameLog
     /// <summary>掉线原因的编号，0 = 日志里没写。</summary>
     public int Code { get; private set; }
     bool otherDevice;
+    /// <summary>自己退出或关掉窗口（日志里出现 leaveUGCGameInternal / shutDown）。</summary>
+    public bool Left => left;
     /// <summary>同一个号在别处进了游戏。这时重进会把那边踢掉，所以不能自动重进。</summary>
     public bool OtherDevice => otherDevice || Code is 264 or 273;
     /// <summary>掉线前在服务器里待了多久。</summary>

@@ -187,7 +187,11 @@ var gl2 = G((10, Go), (12, Jn("100")), (26, End), (26.2, Jn("200")), (28.7, "[DF
 Ok(!G((10, Go), (12, Jn("100")), (37.9, Jn("200")), (38.2, End), (40, "[FLog::Network] Sending disconnect with reason: 288")).Dropped(T(900)), "旧服务器的断开晚到，不算掉线");
 Ok(G((10, Go), (12, Jn("100")), (37.9, Jn("200")), (38.2, End), (300, End)).Dropped(T(320)), "传送以后再掉线能认出");
 Ok(!G((10, Go), (12, Jn("100")), (500, Leave), (500.1, End)).Dropped(T(900)), "自己退出不算");
+Ok(G((10, Go), (12, Jn("100")), (500, Leave), (500.1, End)).Left, "自己退出会记下 Left");
 Ok(!G((10, Go), (12, Jn("100")), (500, "[FLog::SingleSurfaceApp] shutDown: (stage:UGCGame)."), (500.1, End)).Dropped(T(900)), "关窗口不算");
+Ok(G((10, Go), (12, Jn("100")), (500, "[FLog::SingleSurfaceApp] shutDown: (stage:UGCGame)."), (500.1, End)).Left, "关窗口会记下 Left");
+Ok(!G((10, Go), (12, Jn("100")), (500, "[FLog::Network] Disconnect reason received: 277"), (500.1, End)).Left, "掉线不算自己退出");
+Ok(!G((10, Go), (12, Jn("100"))).Left, "还在玩时不算自己退出");
 Ok(!G((10, Go), (12, Jn("100")), (500, End), (505, Leave)).Dropped(T(900)) && !G((10, Go), (12, Jn("100")), (500, End), (505, Jn("100"))).Dropped(T(900)), "掉线后自己点了退出或重连，就不管了");
 Ok(!G((2, "[FLog::SingleSurfaceApp] leaveUGCGame: ... no-op, not in-game"), (3, End)).Dropped(T(900)), "没进游戏不算");
 Ok(G((10, Go), (12, Jn("100")), (500, "[FLog::Network] Disconnect reason received: 273"), (500.1, End)).OtherDevice && G((10, Go), (12, Jn("100")), (500, "[FLog::Network] Client has been disconnected with reason: Same account launched game from different device")).OtherDevice, "别的设备顶号要认出来");

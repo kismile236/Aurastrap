@@ -77,13 +77,14 @@ public partial class MainWindow : Window
         {
             MultiLock.Acquire();
             windows = await Task.Run(RobloxProcesses.List);
+            // 进程没了先别从 owners 里删：CheckDrops 要靠它区分闪退和自己退出。
             foreach (var pid in owners.Keys.ToList())
-                if (!windows.Any(w => w.Pid == pid && w.Start == owners[pid].Start)) { owners.Remove(pid); fflags.Forget(pid); }
+                if (!windows.Any(w => w.Pid == pid && w.Start == owners[pid].Start)) fflags.Forget(pid);
             if (!busy && windows.Count == 0 && LoginFile.HasBackup)
                 try { await Task.Run(LoginFile.Restore); } catch { } // 下一轮再试
             foreach (var a in accounts)
             {
-                var run = owners.Values.Any(o => o.Acc == a);
+                var run = owners.Any(kv => kv.Value.Acc == a && windows.Any(w => w.Pid == kv.Key && w.Start == kv.Value.Start));
                 if (run != a.Running) { a.Running = run; a.Refresh(); }
             }
             LockDot.Fill = MultiLock.Active ? Pal.Good : Pal.Bad;
@@ -358,6 +359,9 @@ public partial class MainWindow : Window
         var list = (await Task.Run(RobloxProcesses.List)).Where(which ?? (_ => true)).ToList();
         if (list.Count == 0) return true;
         if (!await Ask("需要先关闭 Roblox", $"{why}\n会关闭 {list.Count} 个（包括在后台的），没保存的游戏进度可能会丢。", "关闭并继续")) return false;
+        foreach (var w in list)
+            if (owners.TryGetValue(w.Pid, out var o) && o.Start == w.Start) o.GaveUp = true;
+        retries.RemoveAll(r => list.Any(w => w.Pid == r.Pid));
         await Task.Run(() => { foreach (var w in list) RobloxProcesses.Kill(w.Pid, w.Start); });
         await Task.Delay(600);
         return true;
@@ -545,7 +549,7 @@ public partial class MainWindow : Window
 
     async Task CheckDrops()
     {
-        if (!settings.AutoRejoin || checkingDrops) return;
+        if (checkingDrops) return;
         checkingDrops = true;
         try
         {
@@ -553,13 +557,29 @@ public partial class MainWindow : Window
             {
                 await Task.Run(() => o.Log.Update(DateTime.UtcNow));
                 var t = DateTime.UtcNow;
-                if (o.GaveUp || !o.Down(t) || retries.Any(x => x.Pid == pid)) continue;
+                var alive = windows.Any(w => w.Pid == pid && w.Start == o.Start);
+                if (!alive)
+                {
+                    // 窗口进程已经没了：先读完日志，再决定是闪退重进还是自己关掉。
+                    owners.Remove(pid);
+                    fflags.Forget(pid);
+                    if (o.GaveUp || o.Log.Left) continue;
+                    if (!settings.AutoRejoin || retries.Any(x => x.Pid == pid || (x.Pid == 0 && x.Acc == o.Acc))) continue;
+                    var crashFails = o.Log.Place != null || o.Log.Played > TimeSpan.FromMinutes(3) ? 0 : o.Fails;
+                    var crash = new Retry { Pid = 0, Acc = o.Acc, Game = o.Log.RejoinTarget(o.Game, GameTarget.Parse(settings.LastGame)), Rejoins = o.Rejoins, Fails = crashFails, At = t + RetryWait(crashFails) };
+                    if (o.Log.OtherDevice) { GiveUp(crash, "这个号在别的设备上进了游戏，不自动重进"); continue; }
+                    if (crashFails >= MaxFails) { GiveUp(crash, "连着 10 次都没进去，先不试了"); continue; }
+                    retries.Add(crash);
+                    continue;
+                }
+                if (!settings.AutoRejoin || o.GaveUp || !o.Down(t) || retries.Any(x => x.Pid == pid)) continue;
                 var fails = o.Log.Played > TimeSpan.FromMinutes(3) ? 0 : o.Fails; // 玩了一阵才掉的，重新算
                 var n = new Retry { Pid = pid, Acc = o.Acc, Game = o.Log.RejoinTarget(o.Game, GameTarget.Parse(settings.LastGame)), Rejoins = o.Rejoins, Fails = fails, At = t + RetryWait(fails) };
                 if (o.Log.OtherDevice) { GiveUp(n, "这个号在别的设备上进了游戏，不自动重进"); continue; }
                 if (fails >= MaxFails) { GiveUp(n, "连着 10 次都没进去，先不试了"); continue; }
                 retries.Add(n);
             }
+            if (!settings.AutoRejoin) return;
             var now = DateTime.UtcNow;
             if (busy || Overlay.Visibility == Visibility.Visible || retries.Where(x => x.At <= now).MinBy(x => x.At) is not { } r) return;
             // 等的时候窗口被关掉了，或者自己连回去了，就不用管了
@@ -604,7 +624,7 @@ public partial class MainWindow : Window
         }
         catch (Exception e) when (e is not OperationCanceledException) { result = "exited"; }
         if (result is "expired" or "failed") { GiveUp(r, "登录失效，请重新添加"); return; }
-        if (result is "ok" or "timeout") { Toast($"{r.Title} 掉线了，已重新打开"); return; } // 有没有进到游戏里，接着看日志
+        if (result is "ok" or "timeout") { Toast($"{r.Title} 掉线或闪退了，已重新打开"); return; } // 有没有进到游戏里，接着看日志
         if (r.Fails + 1 >= MaxFails) { GiveUp(r, "连着 10 次都没进去，先不试了"); return; }
         retries.Add(new Retry { Acc = r.Acc, Game = r.Game, Rejoins = r.Rejoins + 1, Fails = r.Fails + 1, At = DateTime.UtcNow + RetryWait(r.Fails + 1) });
     }
@@ -845,7 +865,14 @@ public partial class MainWindow : Window
 
     // ================= 窗口 =================
     void FocusWin_Click(object s, RoutedEventArgs e) => RobloxProcesses.Focus(Vm<WinVm>(s).W.Pid);
-    async void KillWin_Click(object s, RoutedEventArgs e) { var w = Vm<WinVm>(s).W; await Task.Run(() => RobloxProcesses.Kill(w.Pid, w.Start)); await RefreshAsync(); }
+    async void KillWin_Click(object s, RoutedEventArgs e)
+    {
+        var w = Vm<WinVm>(s).W;
+        if (owners.TryGetValue(w.Pid, out var o) && o.Start == w.Start) o.GaveUp = true;
+        retries.RemoveAll(r => r.Pid == w.Pid);
+        await Task.Run(() => RobloxProcesses.Kill(w.Pid, w.Start));
+        await RefreshAsync();
+    }
     async void KillAll_Click(object s, RoutedEventArgs e) { if (!await CloseAllFirst("你点了“全部关闭”。")) return; retries.Clear(); await RefreshAsync(); }
 
     // ================= 设置 =================
