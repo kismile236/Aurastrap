@@ -23,6 +23,7 @@ public static class FlagPresets
         "FIntGrassMovementReducedMotionFactor",
         "FFlagDebugSkyGray",
         "DFFlagDebugPauseVoxelizer",
+        "FFlagRenderParticlesSimulateNonVisible",
     ];
 
     static readonly HashSet<string> Managed = new(ManagedKeys, StringComparer.Ordinal);
@@ -31,15 +32,15 @@ public static class FlagPresets
     static (string, string)[] Texture(string v) => [("FIntDebugTextureManagerSkipMips", v)];
     static (string, string)[] NoGrass(bool low) => [("FIntFRMMaxGrassDistance", low ? "0" : "100"), ("FIntFRMMinGrassDistance", low ? "0" : "25"), ("FIntGrassMovementReducedMotionFactor", low ? "0" : "50")];
 
-    static (string, string)[] LowFlags() => [.. Texture("4"), .. Lod("0"), ("DFIntDebugFRMQualityLevelOverride", "1"), ("FIntDebugForceMSAASamples", "1"), .. NoGrass(true), ("FFlagDebugSkyGray", "False"), ("DFFlagDebugPauseVoxelizer", "False")];
-    static (string, string)[] BalancedFlags() => [.. Texture("1"), .. Lod("10000"), ("DFIntDebugFRMQualityLevelOverride", "6"), ("FIntDebugForceMSAASamples", "2"), .. NoGrass(true), ("FFlagDebugSkyGray", "False"), ("DFFlagDebugPauseVoxelizer", "False")];
-    static (string, string)[] ExtremeFlags() => [.. Texture("4"), .. Lod("0"), ("DFIntDebugFRMQualityLevelOverride", "1"), ("FIntDebugForceMSAASamples", "1"), .. NoGrass(true), ("FFlagDebugSkyGray", "True"), ("DFFlagDebugPauseVoxelizer", "True")];
+    static (string, string)[] LowFlags() => [.. Texture("2"), .. Lod("0"), ("DFIntDebugFRMQualityLevelOverride", "3"), ("FIntDebugForceMSAASamples", "1"), .. NoGrass(true), ("FFlagDebugSkyGray", "False"), ("DFFlagDebugPauseVoxelizer", "False"), ("FFlagRenderParticlesSimulateNonVisible", "True")];
+    static (string, string)[] BalancedFlags() => [.. Texture("1"), .. Lod("10000"), ("DFIntDebugFRMQualityLevelOverride", "6"), ("FIntDebugForceMSAASamples", "2"), .. NoGrass(false), ("FFlagDebugSkyGray", "False"), ("DFFlagDebugPauseVoxelizer", "False"), ("FFlagRenderParticlesSimulateNonVisible", "True")];
+    static (string, string)[] ExtremeFlags() => [.. Texture("4"), .. Lod("0"), ("DFIntDebugFRMQualityLevelOverride", "1"), ("FIntDebugForceMSAASamples", "1"), .. NoGrass(true), ("FFlagDebugSkyGray", "True"), ("DFFlagDebugPauseVoxelizer", "True"), ("FFlagRenderParticlesSimulateNonVisible", "False")];
 
     public static readonly FlagPreset[] All =
     [
-        new("low", "低画质", "贴图降到最低、模型细节最低，关掉草，压低渲染与抗锯齿，适合核显和轻薄本。", LowFlags()),
-        new("balanced", "均衡流畅", "贴图略降、渲染 6 级、2x 抗锯齿，保留全部模型细节。", BalancedFlags()),
-        new("extreme", "极限性能", "在低画质基础上再关掉光影更新和天空着色，画面最简、帧率优先。", ExtremeFlags()),
+        new("low", "低画质", "贴图降到低档、模型细节最低，关掉草，渲染 3 级、抗锯齿 1x，保留天空和光影。", LowFlags()),
+        new("balanced", "均衡流畅", "贴图略降、渲染 6 级、2x 抗锯齿，保留全部模型细节和草。", BalancedFlags()),
+        new("extreme", "极限性能", "贴图和模型细节都降到最低，渲染 1 级，关掉草，再关掉光影更新、天空着色和看不见的粒子模拟，降低 CPU 占用。", ExtremeFlags()),
     ];
 
     static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };

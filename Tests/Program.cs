@@ -267,7 +267,8 @@ foreach (var (m, why) in new[] { (Man("9.0.1", "../a.exe"), "名字带路径"), 
     }
     var low = FlagPresets.Apply(custom, "low"); var extreme = FlagPresets.Apply(low, "extreme");
     Ok(FlagPresets.CurrentIndex(extreme) == 2 && extreme.Contains("\"FFlagDebugSkyGray\": \"True\"") && !extreme.Contains("\"FFlagDebugSkyGray\": \"False\""), "切换预设会换掉上一组的值");
-    Ok(low.Contains("\"FIntDebugTextureManagerSkipMips\": \"4\"") && FlagPresets.Apply(custom, "balanced").Contains("\"FIntDebugTextureManagerSkipMips\": \"1\"") && FlagPresets.ManagedKeys.Contains("FIntDebugTextureManagerSkipMips"), "预设用当前版本存在的 flag 降贴图质量");
+    Ok(low.Contains("\"FIntDebugTextureManagerSkipMips\": \"2\"") && FlagPresets.Apply(custom, "extreme").Contains("\"FIntDebugTextureManagerSkipMips\": \"4\"") && FlagPresets.Apply(custom, "balanced").Contains("\"FIntDebugTextureManagerSkipMips\": \"1\"") && FlagPresets.ManagedKeys.Contains("FIntDebugTextureManagerSkipMips"), "预设用当前版本存在的 flag 降贴图质量");
+Ok(FlagPresets.Apply(custom, "extreme").Contains("\"FFlagRenderParticlesSimulateNonVisible\": \"False\"") && FlagPresets.Apply(custom, "low").Contains("\"FFlagRenderParticlesSimulateNonVisible\": \"True\"") && FlagPresets.Apply(custom, "balanced").Contains("\"FIntFRMMaxGrassDistance\": \"100\""), "极限性能关掉看不见的粒子模拟，均衡流畅保留草");
     Ok(FlagPresets.CurrentIndex("{\"FIntDebugForceMSAASamples\":\"1\"}") == -1 && !FlagPresets.IsDefault("{\"FIntDebugForceMSAASamples\":\"1\"}"), "只写一部分不算套了预设");
     Ok(FlagPresets.CurrentIndex(low.Replace("\"FIntDebugForceMSAASamples\": \"1\"", "\"FIntDebugForceMSAASamples\": \"4\"")) == -1, "改掉一个值就变成自定义");
     var threw = false; try { FlagPresets.Apply("{}", "nope"); } catch (ArgumentException) { threw = true; } Ok(threw, "未知预设会说明");

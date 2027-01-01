@@ -355,9 +355,9 @@ $"PID {x.Pid} · {PhaseText(x.Phase)} · {x.Applied}/{x.Total} 项 · {x.Message
 "低画质" => "Low quality"
 "均衡流畅" => "Balanced"
 "极限性能" => "Extreme performance"
-"贴图降到最低、模型细节最低，关掉草，压低渲染与抗锯齿，适合核显和轻薄本。" => "Lowest textures and model detail, grass off, reduced render level and anti-aliasing. Suits integrated graphics and thin laptops."
-"贴图略降、渲染 6 级、2x 抗锯齿，保留全部模型细节。" => "Slightly lower textures, render level 6, 2x anti-aliasing, full model detail."
-"在低画质基础上再关掉光影更新和天空着色，画面最简、帧率优先。" => "Low quality plus lighting updates and sky shading off: simplest visuals, frame rate first."
+"贴图降到低档、模型细节最低，关掉草，渲染 3 级、抗锯齿 1x，保留天空和光影。" => "Low textures, lowest model detail, grass off, render level 3, 1x anti-aliasing. Sky and lighting stay on."
+"贴图略降、渲染 6 级、2x 抗锯齿，保留全部模型细节和草。" => "Slightly lower textures, render level 6, 2x anti-aliasing, full model detail and grass."
+"贴图和模型细节都降到最低，渲染 1 级，关掉草，再关掉光影更新、天空着色和看不见的粒子模拟，降低 CPU 占用。" => "Lowest textures and model detail, render level 1, grass off, plus lighting updates, sky shading, and simulation of unseen particles off to lower CPU use."
 "没有这个预设：" => "No such preset: "
 [Core/FFlagDiscovery.cs]
 "内存句柄不可用" => "Memory handle unavailable"
